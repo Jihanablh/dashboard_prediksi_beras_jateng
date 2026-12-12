@@ -1,60 +1,59 @@
 import { describe, expect, it } from 'vitest'
-import { dashboardMeta, regions } from '../data/dashboardData'
-import { countAboveHet, filterRegions, getChange, getHetDifference, getStatus, getStatusCounts, rankByPrediction, rankByUmk } from './dashboard'
+import { dashboardMeta, regions, workbookAudit } from '../data/dashboardData'
+import { canAddComparison, countAboveHet, filterRegions, getHetDifference, getStatus, getStatusCounts, rankByActual } from './dashboard'
 
-describe('data wilayah', () => {
-  it('berisi tepat 35 wilayah: 29 kabupaten dan 6 kota', () => {
-    expect(regions).toHaveLength(35)
-    expect(regions.filter((region) => region.jenis === 'Kabupaten')).toHaveLength(29)
-    expect(regions.filter((region) => region.jenis === 'Kota')).toHaveLength(6)
-    expect(new Set(regions.map((region) => region.id)).size).toBe(35)
+describe('transformasi workbook', () => {
+  it('mempertahankan struktur dan rentang sumber', () => {
+    expect(workbookAudit.recordCount).toBe(66_461)
+    expect(workbookAudit.regionCount).toBe(35)
+    expect(workbookAudit.dateCount).toBe(2_083)
+    expect(workbookAudit.periodStart).toBe('2021-01-03')
+    expect(workbookAudit.periodEnd).toBe('2026-10-11')
+    expect(workbookAudit.missingPriceCount).toBe(0)
+    expect(workbookAudit.sheets.map((sheet) => sheet.name)).toEqual(['Rekap Harga', 'HET Beras', 'Metadata', 'Daftar Pasar Pantauan', 'Cek Kab-Kota'])
   })
 
-  it('memiliki UMK lengkap 2021–2026 dan HET yang konsisten', () => {
+  it('memiliki 29 kabupaten, 6 kota, dan nilai aktual yang tepat', () => {
+    expect(regions.filter((region) => region.kind === 'Kabupaten')).toHaveLength(29)
+    expect(regions.filter((region) => region.kind === 'Kota')).toHaveLength(6)
+    expect(new Set(regions.map((region) => region.id)).size).toBe(35)
+    const banjarnegara = regions.find((region) => region.id === 'banjarnegara')
+    expect(banjarnegara).toMatchObject({ code: '33.04', actualDate: '2026-10-11', actualPrice: 13_000, recordCount: 1_780 })
+    expect(banjarnegara?.markets).toContain('Pasar Kota Banjarnegara')
+  })
+
+  it('tidak mengarang field yang absen dari workbook', () => {
     for (const region of regions) {
-      expect(Object.keys(region.umk)).toEqual(['2021', '2022', '2023', '2024', '2025', '2026'])
+      expect(region.prediction).toBeNull()
+      expect(region.predictionDate).toBeNull()
+      expect(region.umk).toBeNull()
       expect(region.het).toBe(dashboardMeta.het)
-      expect(region.sumberHarga).toMatch(/^https:/)
-      expect(region.sumberUmk).toMatch(/^https:/)
     }
   })
 })
 
-describe('perhitungan harga dan status', () => {
-  it('menghitung perubahan nominal dan persentase', () => {
-    expect(getChange(10_000, 10_500)).toEqual({ nominal: 500, percent: 5 })
-    expect(getChange(null, 10_500)).toEqual({ nominal: null, percent: null })
-  })
-
-  it('menghitung selisih HET nominal dan persentase', () => {
+describe('perhitungan, filter, dan batas perbandingan', () => {
+  it('menghitung selisih HET dan seluruh status termasuk fallback', () => {
     expect(getHetDifference(14_175, 13_500)).toEqual({ nominal: 675, percent: 5 })
-  })
-
-  it('menguji seluruh kategori status dan fallback', () => {
-    expect(getStatus(13_500, 13_500)).toBe('Aman')
-    expect(getStatus(13_501, 13_500)).toBe('Waspada')
-    expect(getStatus(14_175, 13_500)).toBe('Waspada')
-    expect(getStatus(14_176, 13_500)).toBe('Perlu Intervensi')
+    expect(getStatus(13_500, 13_500)).toBe('Di Bawah/Setara HET')
+    expect(getStatus(13_501, 13_500)).toBe('Di Atas HET')
     expect(getStatus(null, 13_500)).toBe('Data Tidak Tersedia')
     const counts = getStatusCounts(regions)
-    expect(counts.Aman).toBeGreaterThan(0)
-    expect(counts.Waspada).toBeGreaterThan(0)
-    expect(counts['Perlu Intervensi']).toBeGreaterThan(0)
-    expect(countAboveHet(regions)).toBe(counts.Waspada + counts['Perlu Intervensi'])
-  })
-})
-
-describe('ranking dan filter', () => {
-  it('mengurutkan prediksi dan UMK secara menurun', () => {
-    const predictions = rankByPrediction(regions)
-    const wages = rankByUmk(regions)
-    expect(predictions[0]?.prediksiH1).toBeGreaterThanOrEqual(predictions[1]?.prediksiH1 ?? 0)
-    expect(wages[0]?.umk[2026]).toBeGreaterThanOrEqual(wages[1]?.umk[2026] ?? 0)
+    expect(countAboveHet(regions)).toBe(counts['Di Atas HET'])
+    expect(counts['Di Bawah/Setara HET'] + counts['Di Atas HET']).toBe(35)
   })
 
-  it('menggabungkan pencarian, jenis, status, dan urutan', () => {
-    const result = filterRegions(regions, { search: 'Semarang', jenis: 'Kota', status: 'Perlu Intervensi', sort: 'nama-az' })
+  it('mengurutkan harga aktual dan menggabungkan pencarian/filter', () => {
+    const ranked = rankByActual(regions)
+    expect(ranked[0]?.actualPrice).toBeGreaterThanOrEqual(ranked[1]?.actualPrice ?? 0)
+    const result = filterRegions(regions, { search: 'Semarang', jenis: 'Kota', status: 'Di Bawah/Setara HET', sort: 'nama-az' })
     expect(result).toHaveLength(1)
     expect(result[0]?.id).toBe('semarang-kota')
+  })
+
+  it('membatasi tepat lima perbandingan', () => {
+    expect(canAddComparison(['a', 'b', 'c', 'd'], 'e')).toBe(true)
+    expect(canAddComparison(['a', 'b', 'c', 'd', 'e'], 'f')).toBe(false)
+    expect(canAddComparison(['a', 'b', 'c', 'd', 'e'], 'a')).toBe(true)
   })
 })

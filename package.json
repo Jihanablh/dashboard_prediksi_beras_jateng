@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "preview:open": "vite preview --open",
-    "verify:ui": "node scripts/verify-ui.mjs"
+    "verify:ui": "node scripts/verify-ui.mjs",
+    "data:generate": "node scripts/generate-dashboard-data.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",

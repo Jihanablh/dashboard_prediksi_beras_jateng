@@ -1,21 +1,10 @@
-import { ArrowDownCircle, BrainCircuit } from 'lucide-react'
-import { InfoTip } from '../components/InfoTip'
+import { BarChart3, CircleHelp, FileWarning } from 'lucide-react'
 import { PageIntro } from '../components/PageIntro'
-import { dashboardMeta, modelMetrics } from '../data/dashboardData'
-import { formatMetric } from '../utils/format'
 
 export function EvaluationPage() {
-  return (
-    <div className="container page-stack">
-      <PageIntro eyebrow="Kinerja prediksi" title="Evaluasi Model" description="Tiga metrik ringkas untuk memahami besar error prediksi pada konfigurasi evaluasi terbaik." />
-      <div className="metric-grid">
-        {modelMetrics.map((metric) => <article className="metric-card" key={metric.key}><header><span>{metric.key}</span><InfoTip label={`Definisi ${metric.key}`} text={metric.definisi} /></header><strong className="numeric">{formatMetric(metric.nilai, metric.satuan)}</strong><h2>{metric.nama}</h2><p>{metric.definisi}</p></article>)}
-      </div>
-      <section className="model-note panel">
-        <div className="model-icon"><BrainCircuit size={28} /></div>
-        <div><span className="eyebrow">Model terpilih</span><h2>{dashboardMeta.model}</h2><p>{dashboardMeta.modelNote}</p></div>
-        <div className="lower-note"><ArrowDownCircle size={19} /><span>Semakin rendah nilai MAE, RMSE, dan MAPE, semakin kecil error prediksi.</span></div>
-      </section>
-    </div>
-  )
+  return <div className="container page-stack">
+    <PageIntro eyebrow="Kinerja prediksi" title="Evaluasi Model" description="Metrik evaluasi hanya ditampilkan bila tersedia dari keluaran model yang dapat diverifikasi." />
+    <section className="unavailable-panel panel"><FileWarning size={42} /><div><span className="eyebrow">Data tidak tersedia</span><h2>Workbook tidak memuat metrik model</h2><p>MAE, RMSE, MAPE, nama model, parameter, dan hasil prediksi tidak ada pada workbook sumber. Dashboard tidak lagi menampilkan nilai contoh sebagai hasil evaluasi.</p></div></section>
+    <div className="evaluation-guidance"><article className="panel"><BarChart3 size={24} /><h2>Data yang dibutuhkan</h2><p>Pasangan tanggal–wilayah antara prediksi dan aktual, periode evaluasi, metode pemisahan data, serta versi model.</p></article><article className="panel"><CircleHelp size={24} /><h2>Mengapa kosong?</h2><p>Empty state ini mencegah angka riset yang belum diverifikasi terlihat sebagai hasil resmi.</p></article></div>
+  </div>
 }

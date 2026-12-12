@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 
 const HomePage = lazy(() => import('./pages/HomePage').then((module) => ({ default: module.HomePage })))
 const PredictionPage = lazy(() => import('./pages/PredictionPage').then((module) => ({ default: module.PredictionPage })))
+const PredictionDetailPage = lazy(() => import('./pages/PredictionDetailPage').then((module) => ({ default: module.PredictionDetailPage })))
 const AnalysisPage = lazy(() => import('./pages/AnalysisPage').then((module) => ({ default: module.AnalysisPage })))
 const EvaluationPage = lazy(() => import('./pages/EvaluationPage').then((module) => ({ default: module.EvaluationPage })))
 const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })))
@@ -15,6 +16,7 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="prediksi" element={<PredictionPage />} />
+          <Route path="prediksi/:id" element={<PredictionDetailPage />} />
           <Route path="analisis" element={<AnalysisPage />} />
           <Route path="evaluasi" element={<EvaluationPage />} />
           <Route path="tentang" element={<AboutPage />} />
