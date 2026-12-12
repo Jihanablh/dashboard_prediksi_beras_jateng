@@ -16,10 +16,28 @@ Persyaratan: Node.js 20 atau lebih baru dan npm.
 
 ```bash
 npm install
-npm run dev
+npm run dev:open
 ```
 
-Buka alamat yang ditampilkan Vite. Pemeriksaan proyek:
+Perintah tersebut menjalankan **Vite** dan membuka `http://127.0.0.1:5173`. Alternatif tanpa membuka browser otomatis adalah `npm run dev`.
+
+> **Penting: jangan gunakan VS Code Live Server, tombol “Go Live”, ekstensi static server, atau membuka `index.html`/`dist/index.html` melalui `file://`.** `index.html` memuat entry TypeScript `src/main.tsx` yang wajib ditransformasi Vite. Static server akan mengirim `.tsx` sebagai `application/octet-stream`, menyuntikkan “Live reload enabled”, dan tidak memetakan isi folder `public` ke root; akibatnya module ditolak browser dan `/favicon.svg` menjadi 404.
+
+Di VS Code tersedia dua jalur aman:
+
+- tekan `F5`, lalu pilih **Dashboard: Vite + Browser**; atau
+- buka **Terminal → Run Task → Dashboard: Jalankan Vite**.
+
+Untuk memeriksa hasil produksi lokal:
+
+```bash
+npm run build
+npm run preview:open
+```
+
+`npm run preview` dan `npm run preview:open` selalu melayani folder `dist` melalui Vite Preview pada `http://127.0.0.1:4173`. Refresh langsung pada `/prediksi`, `/analisis`, `/evaluasi`, dan `/tentang` tetap diarahkan ke aplikasi SPA.
+
+Pemeriksaan proyek:
 
 ```bash
 npm run lint
@@ -28,6 +46,29 @@ npm test
 npm run build
 npm run preview
 ```
+
+Saat Vite dev atau preview sedang berjalan, `npm run verify:ui` memeriksa MIME module JavaScript, MIME/favicon, kelima route, console browser, overflow responsif 375/768/1024/1440, drawer, bottom sheet, menu mobile, dan persistensi tema. Gunakan `npm run verify:ui -- http://127.0.0.1:5173` untuk dev server; default-nya adalah preview pada port 4173.
+
+## Pemecahan masalah browser
+
+### Module script menerima `application/octet-stream`
+
+Ini menandakan proyek sedang dilayani sebagai berkas statis. Tutup Live Server, hentikan port 5500, lalu jalankan dari root proyek:
+
+```bash
+npm install
+npm run dev:open
+```
+
+Alamat yang benar adalah URL `Local:` yang dicetak Vite, bukan `http://127.0.0.1:5500`, URL Live Server, atau path `file://`.
+
+### Console menampilkan “Live reload enabled” dan favicon 404
+
+Pesan tersebut berasal dari injeksi Live Server, bukan aplikasi ini. Vite melayani `public/favicon.svg` sebagai `/favicon.svg`; favicon sudah ikut ke `dist/favicon.svg` pada build produksi. Setelah berpindah ke Vite, lakukan hard reload (`Ctrl+Shift+R`) dan tutup tab lama dari Live Server.
+
+### Error CSP `unsafe-eval`, `zotero/inject`, atau `chrome-extension://...`
+
+Bundle aplikasi tidak menggunakan `unsafe-eval`; CSP produksi di `vercel.json` juga tidak mengizinkannya. Stack trace yang mengandung `chrome-extension://`, `moz-extension://`, `zotero/inject`, `inject.js`, atau nama ekstensi berasal dari ekstensi browser. Konfirmasi dengan jendela Incognito/Guest tanpa ekstensi atau profil browser bersih. Error ekstensi tersebut tidak boleh dianggap sebagai error dashboard selama console aplikasi dan `npm run verify:ui` bersih.
 
 ## Struktur penting
 
@@ -69,6 +110,8 @@ Status dihitung otomatis: **Aman** jika prediksi tidak melebihi HET, **Waspada**
 2. Impor repository di Vercel.
 3. Gunakan preset **Vite**, build command `npm run build`, dan output directory `dist`.
 4. Deploy. `vercel.json` sudah menyediakan rewrite SPA agar refresh pada seluruh route tetap berfungsi.
+
+Konfigurasi Vercel juga menetapkan framework Vite, perintah build, folder output, `nosniff`, dan CSP tanpa `unsafe-eval`. Jangan mengubah Root Directory ke `dist`; Root Directory harus repository ini dan Output Directory adalah `dist`.
 
 Alternatif melalui CLI:
 

@@ -1,13 +1,40 @@
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 
-const baseUrl = process.env.UI_BASE_URL ?? 'http://127.0.0.1:4173'
+const baseUrl = process.argv[2] ?? process.env.UI_BASE_URL ?? 'http://127.0.0.1:4173'
 const widths = [375, 768, 1024, 1440]
 const routes = ['/', '/prediksi', '/analisis', '/evaluasi', '/tentang']
 const errors = []
 const checks = []
 
+async function verifyHttpAssets() {
+  const indexResponse = await fetch(`${baseUrl}/`)
+  const indexHtml = await indexResponse.text()
+  if (!indexResponse.ok || !indexResponse.headers.get('content-type')?.includes('text/html')) {
+    errors.push(`index.html: HTTP ${indexResponse.status} atau Content-Type tidak valid`)
+  }
+
+  const modulePath = indexHtml.match(/<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/)?.[1]
+  if (!modulePath) {
+    errors.push('index.html: module script tidak ditemukan')
+  } else {
+    const moduleUrl = new URL(modulePath, baseUrl)
+    const moduleResponse = await fetch(moduleUrl)
+    const moduleType = moduleResponse.headers.get('content-type') ?? ''
+    if (!moduleResponse.ok || !/(javascript|ecmascript)/i.test(moduleType)) {
+      errors.push(`${moduleUrl.pathname}: HTTP ${moduleResponse.status}, MIME ${moduleType || 'kosong'}`)
+    }
+  }
+
+  const faviconResponse = await fetch(`${baseUrl}/favicon.svg`)
+  const faviconType = faviconResponse.headers.get('content-type') ?? ''
+  if (!faviconResponse.ok || !faviconType.includes('image/svg+xml')) {
+    errors.push(`/favicon.svg: HTTP ${faviconResponse.status}, MIME ${faviconType || 'kosong'}`)
+  }
+}
+
 await mkdir('artifacts', { recursive: true })
+await verifyHttpAssets()
 const browser = await chromium.launch({ headless: true })
 
 try {
@@ -64,6 +91,6 @@ if (errors.length > 0) {
   console.error(errors.join('\n'))
   process.exitCode = 1
 } else {
-  console.log(`Lulus ${checks.length} kombinasi route/viewport tanpa console error atau overflow.`)
+  console.log(`Lulus pemeriksaan MIME module/favicon dan ${checks.length} kombinasi route/viewport tanpa console error atau overflow.`)
   console.log(checks.join('\n'))
 }
