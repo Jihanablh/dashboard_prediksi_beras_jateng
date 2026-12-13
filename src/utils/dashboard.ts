@@ -1,4 +1,4 @@
-import type { DashboardState, PriceStatus, RegionData, RegionView, SortOption } from '../types/dashboard'
+import type { DashboardState, PredictionView, PriceStatus, RegionData, RegionView, SortOption } from '../types/dashboard'
 
 export const getStatus = (actual: number | null, het: number | null): PriceStatus => {
   if (actual === null || het === null || !Number.isFinite(actual) || !Number.isFinite(het) || het <= 0) return 'Data tidak tersedia'
@@ -36,6 +36,16 @@ export const toRegionView = (region: RegionData, period: string, effectiveDate: 
   return { ...region, selectedActual: actual, selectedActualDate: actualDate, selectedUmk: umk, selectedUmkYear: umk === null ? null : Number(period), selectedHet, difference: difference.nominal, differencePercent: difference.percent, status: getStatus(actual, selectedHet) }
 }
 
+export const toPredictionView = (region: RegionData, effectiveDate: string): PredictionView => {
+  const latestActual = region.actualPrice
+  const prediction = region.prediction
+  const nominalChange = latestActual === null || prediction === null ? null : prediction - latestActual
+  const percentChange = nominalChange === null || latestActual === null || latestActual === 0 ? null : nominalChange / latestActual * 100
+  const predictionHet = getHetForDate(region.het, region.predictionDate, effectiveDate)
+  const difference = getHetDifference(prediction, predictionHet)
+  return { ...region, latestActual, nominalChange, percentChange, predictionHet, predictionHetDifference: difference.nominal, predictionHetPercent: difference.percent, predictionHetStatus: getStatus(prediction, predictionHet) }
+}
+
 const compareNullable = (a: number | null, b: number | null, direction: 'asc' | 'desc') => {
   if (a === null && b === null) return 0
   if (a === null) return 1
@@ -62,3 +72,6 @@ export const filterAndSortRegions = (regions: readonly RegionView[], state: Pick
 
 export const getStatusCounts = (regions: readonly RegionView[]) => regions.reduce<Record<PriceStatus, number>>((counts, region) => { counts[region.status] += 1; return counts }, { 'Di atas HET': 0, 'Sesuai HET': 0, 'Di bawah HET': 0, 'Data tidak tersedia': 0 })
 export const paginate = (regions: readonly RegionView[], size: string, page: number) => size === 'all' ? regions : regions.slice((page - 1) * Number(size), page * Number(size))
+
+export const paginateItems = <T,>(items: readonly T[], size: string, page: number) => size === 'all' ? [...items] : items.slice((page - 1) * Number(size), page * Number(size))
+export const getPageCount = (count: number, size: string) => size === 'all' ? 1 : Math.max(1, Math.ceil(count / Number(size)))

@@ -1,66 +1,73 @@
-import { Menu, Moon, Sun, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { ChevronDown, Menu, Moon, Sun, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { dashboardMeta } from '../data/dashboardData'
 import { useTheme } from '../hooks/useTheme'
 import { formatDate } from '../utils/format'
 import { BrandLogo } from './BrandLogo'
 
-const navItems = [
-  { id: 'ringkasan', label: 'Ringkasan' }, { id: 'peta-wilayah', label: 'Peta Wilayah' },
-  { id: 'analisis-het', label: 'Analisis HET' }, { id: 'umk', label: 'UMK' },
-  { id: 'kabupaten-kota', label: 'Kabupaten/Kota' },
-]
+const explorationItems = [
+  ['/eksplorasi/harga-het', 'Harga dan HET'],
+  ['/eksplorasi/peta', 'Peta Wilayah'],
+  ['/eksplorasi/statistika', 'Statistika Data'],
+  ['/wilayah', 'Direktori Wilayah'],
+] as const
 
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState('ringkasan')
+  const [explorationOpen, setExplorationOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
-  }, [])
-  useEffect(() => {
-    if (location.pathname !== '/') return
-    const sections = navItems.map((item) => document.getElementById(item.id)).filter(Boolean) as HTMLElement[]
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-      if (visible?.target.id) setActiveSection(visible.target.id)
-    }, { rootMargin: '-18% 0px -68% 0px', threshold: [0, 0.15, 0.5] })
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
+    setMenuOpen(false)
+    setExplorationOpen(false)
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }, [location.pathname])
   useEffect(() => {
-    if (location.pathname !== '/' || !location.hash) return
-    window.requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView())
-  }, [location.hash, location.pathname])
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setMenuOpen(false); setExplorationOpen(false) }
+    }
+    const outside = (event: MouseEvent) => { if (!dropdownRef.current?.contains(event.target as Node)) setExplorationOpen(false) }
+    window.addEventListener('keydown', close)
+    document.addEventListener('pointerdown', outside)
+    return () => { window.removeEventListener('keydown', close); document.removeEventListener('pointerdown', outside) }
+  }, [])
+
   return (
     <div className="app-shell">
       <a href="#konten-utama" className="skip-link">Lewati ke konten utama</a>
       <header className="site-header">
         <div className="header-inner">
-          <Link to="/#ringkasan" className="brand-link"><BrandLogo /></Link>
-          <nav id="navigasi-mobile" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama">
-            {navItems.map((item) => <Link key={item.id} to={`/#${item.id}`} onClick={() => setMenuOpen(false)} className={`nav-link ${location.pathname === '/' && activeSection === item.id ? 'active' : ''}`} aria-current={location.pathname === '/' && activeSection === item.id ? 'location' : undefined}>{item.label}</Link>)}
+          <Link to="/" className="brand-link"><BrandLogo /></Link>
+          <nav id="navigasi-utama" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama">
+            <NavLink to="/" end>Beranda</NavLink>
+            <div className={`nav-dropdown ${explorationOpen ? 'is-open' : ''}`} ref={dropdownRef}>
+              <button type="button" className={location.pathname.startsWith('/eksplorasi') || location.pathname === '/wilayah' ? 'active' : ''} aria-expanded={explorationOpen} aria-controls="menu-eksplorasi" onClick={() => setExplorationOpen((value) => !value)}>
+                Eksplorasi Data <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              <div id="menu-eksplorasi" className="dropdown-panel">
+                {explorationItems.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+              </div>
+            </div>
+            <NavLink to="/prediksi">Prediksi H+1</NavLink>
+            <NavLink to="/evaluasi-model">Evaluasi Model</NavLink>
+            <NavLink to="/metodologi">Metodologi</NavLink>
+            <NavLink to="/tentang">Tentang</NavLink>
           </nav>
           <div className="header-actions">
-            <button type="button" className="icon-button theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'}>
-              {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-            </button>
-            <button type="button" className="icon-button menu-toggle" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-controls="navigasi-mobile" aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}>
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
+            <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
+            <button type="button" className="icon-button menu-toggle" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-controls="navigasi-utama" aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button>
           </div>
         </div>
       </header>
       <main id="konten-utama" tabIndex={-1}><Outlet /></main>
       <footer className="site-footer">
-        <div className="container footer-inner">
-          <div><BrandLogo /><p>Pusat data editorial harga aktual beras medium Jawa Tengah.</p></div>
-          <div><strong>{dashboardMeta.researcher}</strong><span>Peneliti dan pengembang dashboard</span></div>
-          <div><span>Data harga hingga</span><strong>{formatDate(dashboardMeta.latestWorkbookDate)}</strong></div>
+        <div className="container footer-grid">
+          <div><BrandLogo /><p>{dashboardMeta.description}</p></div>
+          <nav aria-label="Navigasi footer"><Link to="/metodologi">Metodologi</Link><Link to="/tentang">Tentang</Link><Link to="/wilayah">Direktori Wilayah</Link></nav>
+          <div><span>Cutoff data penelitian</span><strong>{formatDate(dashboardMeta.latestWorkbookDate)}</strong><small>Prototipe penelitian akademik · 2026</small></div>
         </div>
       </footer>
     </div>

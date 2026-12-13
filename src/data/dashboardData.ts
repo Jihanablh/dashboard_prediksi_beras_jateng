@@ -1,9 +1,9 @@
 import type { Regulation } from '../types/dashboard'
-import { generatedRegions, workbookAudit } from './generated/workbookData'
+import { datasetStatistics, generatedRegions, workbookAudit } from './generated/workbookData'
 
-export { workbookAudit }
+export { datasetStatistics, workbookAudit }
 export const dashboardMeta = {
-  title: 'Dashboard Harga Beras Medium Jawa Tengah', shortTitle: 'Pantau Beras Jateng', researcher: 'Jihan Nabilah Rahman',
+  title: 'Inteligensi Beras Jateng', shortTitle: 'Inteligensi Beras Jateng', description: 'Platform Prediksi dan Analisis Harga Beras Medium Jawa Tengah', researcher: 'Jihan Nabilah Rahman',
   historyStartDate: workbookAudit.periodStart, latestWorkbookDate: workbookAudit.periodEnd,
   het: 13_500, hetZone: 'Zona I', hetBasis: 'Keputusan Kepala Badan Pangan Nasional Nomor 299 Tahun 2025', hetEffectiveDate: '2025-08-22',
   priceSourceName: 'Panel Harga Pangan Badan Pangan Nasional', priceSourceUrl: 'https://panelharga.badanpangan.go.id/',
