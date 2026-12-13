@@ -13,9 +13,9 @@ Tanggal audit: 13 Desember 2026. Audit ini dilakukan read-only terhadap workbook
 | `data/UMK/...2024.xlsx` | `Sheet1` A1:B38 | 2024, Rp/bulan | 35 | 0 / 0 / 0 | `E57F79D090503E929BEADA07C8F95FF5079E40E72746F47824812BE5FC99E405` |
 | `data/UMK/...2025.xlsx` | `Sheet1` A1:B38 | 2025, Rp/bulan | 35 | 0 / 0 / 0 | `46E04F2A33CB07FCC2E66C7B92743BD7BEE9E8EA443E725468632D764C687067` |
 | `data/UMK/...2026.xlsx` | `Sheet1` A1:B38 | 2026, Rp/bulan | 35 | 0 / 0 / 0 | `B4AE797734F4C57CC42BE50F61E95D315490318CE6B05A59E5AAEA85484C036E` |
-| `data/prediksi_12_oktober_2026_sebelum_harga_aktual (1).xlsx` | Prediksi terpisah | 12 Oktober 2026 | 35 (25 numerik, 10 kosong) | tidak digabung ke aktual | `931C00C27FDA1096B59B8433CB1CEEFD6CDC8A4F86640EAA2ECF196AA326F33F` |
+| `data/prediksi_12_oktober_2026_sebelum_harga_aktual (1).xlsx` | Prediksi terpisah | 12 Oktober 2026 | 35 (25 numerik, 10 kosong) | 0 duplikat / 0 status mismatch / 0 nama unmatched | `931C00C27FDA1096B59B8433CB1CEEFD6CDC8A4F86640EAA2ECF196AA326F33F` |
 
-Sheet `HET Beras` pada workbook harga kosong. HET Rp13.500/kg Zona I merupakan konfigurasi kebijakan terpisah berdasarkan Keputusan Kepala Badan Pangan Nasional Nomor 299 Tahun 2025 dan hanya diterapkan untuk observasi pada/setelah 22 Agustus 2025. Harga prediksi tidak pernah dipakai sebagai aktual.
+Sheet `HET Beras` pada workbook harga kosong. HET Rp13.500/kg Zona I merupakan konfigurasi kebijakan terpisah berdasarkan Keputusan Kepala Badan Pangan Nasional Nomor 299 Tahun 2025 dan hanya diterapkan untuk observasi pada/setelah 22 Agustus 2025. Harga prediksi tidak pernah dipakai sebagai aktual. Prediksi dipetakan melalui tabel eksplisit 35 nama sumber ke 35 kode BPS; nilai dan status sumber divalidasi sebelum join.
 
 ## Pemetaan 35 wilayah
 

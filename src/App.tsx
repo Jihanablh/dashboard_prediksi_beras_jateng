@@ -13,6 +13,7 @@ const PredictionDetailPage = lazy(() => import('./pages/PredictionDetailPage').t
 const EvaluationPage = lazy(() => import('./pages/EvaluationPage').then((module) => ({ default: module.EvaluationPage })))
 const MethodologyPage = lazy(() => import('./pages/MethodologyPage').then((module) => ({ default: module.MethodologyPage })))
 const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
 
 function LegacyDetailRedirect() {
   const { id } = useParams()
@@ -40,7 +41,7 @@ export function App() {
           <Route path="prediksi/:id" element={<LegacyDetailRedirect />} />
           <Route path="analisis" element={<Navigate to="/eksplorasi/harga-het" replace />} />
           <Route path="evaluasi" element={<Navigate to="/evaluasi-model" replace />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </Suspense>

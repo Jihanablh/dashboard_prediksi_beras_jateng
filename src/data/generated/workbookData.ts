@@ -133,8 +133,9 @@ export const workbookAudit: WorkbookAudit = {
     "availableCount": 25,
     "missingCount": 10,
     "duplicateNameCount": 0,
+    "statusMismatchCount": 0,
     "unmatchedNames": [],
-    "joinMethod": "Nama sumber dicocokkan secara exact ke nama wilayah harga, lalu memakai kode BPS empat digit dari tabel harga.",
+    "joinMethod": "File prediksi tidak memiliki kode. Nama sumber dipetakan melalui tabel eksplisit 35 nama ke 35 kode BPS unik; join aplikasi selanjutnya memakai kode BPS.",
     "modelName": null
   },
   "modelEvaluation": {

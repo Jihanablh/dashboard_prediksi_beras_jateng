@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dashboardMeta, regions, workbookAudit } from '../data/dashboardData'
-import { filterAndSortRegions, getHetDifference, getStatus, median, toRegionView } from './dashboard'
+import { filterAndSortRegions, getHetDifference, getStatus, median, toPredictionView, toRegionView } from './dashboard'
 
 describe('integrasi workbook harga dan UMK', () => {
   it('memuat harga aktual, UMK BPS, dan audit sumber tanpa blank/duplikat/mismatch', () => {
@@ -14,6 +14,11 @@ describe('integrasi workbook harga dan UMK', () => {
     expect(workbookAudit.umk.audits.every((audit) => audit.rowCount === 35 && audit.blankValueCount === 0 && audit.duplicateCodeCount === 0 && audit.malformedRowCount === 0)).toBe(true)
     expect(workbookAudit.umk.unmatchedPriceCodes).toEqual([])
     expect(workbookAudit.umk.unmatchedUmkCodes).toEqual([])
+    expect(workbookAudit.prediction.rowCount).toBe(35)
+    expect(workbookAudit.prediction.availableCount).toBe(25)
+    expect(workbookAudit.prediction.missingCount).toBe(10)
+    expect(workbookAudit.prediction.duplicateNameCount).toBe(0)
+    expect(workbookAudit.prediction.unmatchedNames).toEqual([])
   })
 
   it('mempertahankan nilai sumber exact dan membedakan empat pasangan nama serupa', () => {
@@ -27,6 +32,15 @@ describe('integrasi workbook harga dan UMK', () => {
     expect(regions.find((region) => region.code === '3375')?.id).toBe('pekalongan-kota')
     expect(regions.find((region) => region.code === '3328')?.id).toBe('tegal')
     expect(regions.find((region) => region.code === '3376')?.id).toBe('tegal-kota')
+  })
+
+  it('menghubungkan prediksi dengan kode BPS dan mempertahankan nilai kosong', () => {
+    const wonogiri = toPredictionView(regions.find((region) => region.code === '3312')!, dashboardMeta.hetEffectiveDate)
+    const banjarnegara = toPredictionView(regions.find((region) => region.code === '3304')!, dashboardMeta.hetEffectiveDate)
+    expect(wonogiri.prediction).toBeTypeOf('number')
+    expect(wonogiri.nominalChange).toBe(wonogiri.prediction! - wonogiri.latestActual!)
+    expect(banjarnegara.prediction).toBeNull()
+    expect(banjarnegara.nominalChange).toBeNull()
   })
 })
 describe('status, rumus, median, filter, dan sort', () => {

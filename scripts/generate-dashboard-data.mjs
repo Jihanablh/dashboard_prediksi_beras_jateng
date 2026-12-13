@@ -86,6 +86,15 @@ const predictionDateFromFilename = (path) => {
   const match = basename(path).toLowerCase().match(/(\d{1,2})[_ -](januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)[_ -](\d{4})/)
   return match ? `${match[3]}-${months[match[2]]}-${match[1].padStart(2, '0')}` : null
 }
+const predictionNameToBps = new Map(Object.entries({
+  'Kab. Banjarnegara': '3304', 'Kab. Banyumas': '3302', 'Kab. Batang': '3325', 'Kab. Blora': '3316', 'Kab. Boyolali': '3309',
+  'Kab. Brebes': '3329', 'Kab. Cilacap': '3301', 'Kab. Demak': '3321', 'Kab. Grobogan': '3315', 'Kab. Jepara': '3320',
+  'Kab. Karanganyar': '3313', 'Kab. Kebumen': '3305', 'Kab. Kendal': '3324', 'Kab. Klaten': '3310', 'Kab. Kudus': '3319',
+  'Kab. Magelang': '3308', 'Kab. Pati': '3318', 'Kab. Pekalongan': '3326', 'Kab. Pemalang': '3327', 'Kab. Purbalingga': '3303',
+  'Kab. Purworejo': '3306', 'Kab. Rembang': '3317', 'Kab. Semarang': '3322', 'Kab. Sragen': '3314', 'Kab. Sukoharjo': '3311',
+  'Kab. Tegal': '3328', 'Kab. Temanggung': '3323', 'Kab. Wonogiri': '3312', 'Kab. Wonosobo': '3307', 'Kota Magelang': '3371',
+  'Kota Pekalongan': '3375', 'Kota Salatiga': '3373', 'Kota Semarang': '3374', 'Kota Surakarta': '3372', 'Kota Tegal': '3376',
+}))
 
 const workbooks = await Promise.all((await listDataFiles(dataDirectory)).map(readWorkbook))
 const priceWorkbook = workbooks.find(({ firstSheet }) => firstSheet[3]?.[0] === 'Provinsi NID' && firstSheet[3]?.[5] === 'Harga Beras Medium (Rp/kg)')
@@ -145,13 +154,26 @@ const priceUnmatchedCodes = [...priceCodes].filter((code) => !latestUmkCodes.has
 
 const predictionWorkbook = workbooks.find(({ firstSheet }) => firstSheet[0]?.[0] === 'kab_kota' && firstSheet[0]?.[1] === 'prediksi_harga')
 const predictionRows = predictionWorkbook?.firstSheet.slice(1).filter((row) => row?.[0]) ?? []
-const predictionBySourceName = new Map()
+const predictionByCode = new Map()
 let predictionDuplicateNames = 0
+let predictionStatusMismatches = 0
+const predictionUnmatchedNames = []
+const seenPredictionNames = new Set()
 for (const row of predictionRows) {
   const sourceName = String(row[0]).trim()
-  if (predictionBySourceName.has(sourceName)) predictionDuplicateNames += 1
-  predictionBySourceName.set(sourceName, Number.isFinite(row[1]) ? Number(row[1]) : null)
+  if (seenPredictionNames.has(sourceName)) predictionDuplicateNames += 1
+  seenPredictionNames.add(sourceName)
+  const code = predictionNameToBps.get(sourceName)
+  if (!code) { predictionUnmatchedNames.push(sourceName); continue }
+  const value = Number.isFinite(row[1]) ? Number(row[1]) : null
+  const sourceStatus = String(row[2] ?? '').trim().toLocaleLowerCase('id-ID')
+  const expectedStatus = value === null ? 'prediksi tidak tersedia' : 'prediksi tersedia'
+  if (sourceStatus !== expectedStatus) predictionStatusMismatches += 1
+  if (predictionByCode.has(code)) throw new Error(`Kode prediksi duplikat ${code}.`)
+  predictionByCode.set(code, value)
 }
+if (predictionNameToBps.size !== 35 || new Set(predictionNameToBps.values()).size !== 35) throw new Error('Pemetaan eksplisit prediksi harus berisi 35 kode BPS unik.')
+if (predictionStatusMismatches) throw new Error(`Status prediksi tidak konsisten pada ${predictionStatusMismatches} baris.`)
 const predictionDate = predictionWorkbook ? predictionDateFromFilename(predictionWorkbook.path) : null
 
 const usedIds = new Set()
@@ -166,13 +188,9 @@ const summaries = [...byRegion.entries()].map(([code, history]) => {
   const latest = history.at(-1)
   const yearlyActual = Object.fromEntries(history.reduce((map, point) => { map.set(point.date.slice(0, 4), point); return map }, new Map()))
   const umkHistory = Object.fromEntries(umkYears.map((year) => [year, umkByYear.get(year)?.get(code)?.value ?? null]))
-  const prediction = predictionBySourceName.has(sourceName) ? predictionBySourceName.get(sourceName) : null
+  const prediction = predictionByCode.has(code) ? predictionByCode.get(code) : null
   return { id, name, kind, sourceName, code, actualPrice: latest.price, actualDate: latest.date, firstDate: history[0].date, recordCount: history.length, markets: marketMap.get(sourceName) ?? [], yearlyActual, umk: umkHistory[String(latestUmkYear)] ?? null, umkYear: latestUmkYear, umkHistory, prediction, predictionDate, predictionAvailability: prediction === null ? 'Prediksi belum tersedia' : 'Prediksi tersedia', history }
 }).sort((a, b) => `${a.kind} ${a.name}`.localeCompare(`${b.kind} ${b.name}`, 'id-ID'))
-
-const predictionSourceNames = new Set(predictionBySourceName.keys())
-const regionSourceNames = new Set(summaries.map((region) => region.sourceName))
-const predictionUnmatchedNames = [...predictionSourceNames].filter((name) => !regionSourceNames.has(name))
 
 const sortedPrices = records.map((record) => record.price).sort((a, b) => a - b)
 const q1 = quantile(sortedPrices, 0.25)
@@ -211,7 +229,7 @@ const audit = {
   periodStart: records.reduce((earliest, record) => record.date < earliest ? record.date : earliest, records[0].date), periodEnd: records.reduce((latest, record) => record.date > latest ? record.date : latest, records[0].date),
   missingPriceCount: missingPriceRows, duplicatePriceKeyCount: priceDuplicateKeys, sourceNote, definition: metadataDefinition,
   umk: { sourceName: 'Badan Pusat Statistik Provinsi Jawa Tengah', years: umkYears, latestYear: latestUmkYear, audits: umkAudits, matchedRegionCount: summaries.filter((region) => region.umk !== null).length, unmatchedUmkCodes: umkUnmatchedCodes, unmatchedPriceCodes: priceUnmatchedCodes },
-  prediction: { file: predictionWorkbook ? relative(root, predictionWorkbook.path).replaceAll('\\', '/') : null, sheet: predictionWorkbook ? 'Sheet1' : null, targetDate: predictionDate, rowCount: predictionRows.length, availableCount: [...predictionBySourceName.values()].filter((value) => value !== null).length, missingCount: [...predictionBySourceName.values()].filter((value) => value === null).length, duplicateNameCount: predictionDuplicateNames, unmatchedNames: predictionUnmatchedNames, joinMethod: 'Nama sumber dicocokkan secara exact ke nama wilayah harga, lalu memakai kode BPS empat digit dari tabel harga.', modelName: null },
+  prediction: { file: predictionWorkbook ? relative(root, predictionWorkbook.path).replaceAll('\\', '/') : null, sheet: predictionWorkbook ? 'Sheet1' : null, targetDate: predictionDate, rowCount: predictionRows.length, availableCount: [...predictionByCode.values()].filter((value) => value !== null).length, missingCount: [...predictionByCode.values()].filter((value) => value === null).length, duplicateNameCount: predictionDuplicateNames, statusMismatchCount: predictionStatusMismatches, unmatchedNames: predictionUnmatchedNames, joinMethod: 'File prediksi tidak memiliki kode. Nama sumber dipetakan melalui tabel eksplisit 35 nama ke 35 kode BPS unik; join aplikasi selanjutnya memakai kode BPS.', modelName: null },
   modelEvaluation: { available: false, files: [], reason: 'Tidak ditemukan file metrik, konfigurasi model, fold, skenario, atau evaluasi per wilayah di folder data.' },
   otherFiles: otherWorkbookAudits,
 }

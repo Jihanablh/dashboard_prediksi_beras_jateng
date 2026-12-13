@@ -12,11 +12,14 @@ export type MapRegion = {
   kind: string
   name: string
   status: PriceStatus
-  price: number | null
-  het: number | null
-  difference: number | null
-  differencePercent: number | null
-  umk: number | null
+  price?: number | null
+  het?: number | null
+  difference?: number | null
+  differencePercent?: number | null
+  umk?: number | null
+  selectedActual?: number | null
+  selectedHet?: number | null
+  selectedUmk?: number | null
 }
 
 const colors: Record<PriceStatus, string> = {
@@ -124,7 +127,8 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
     const isActive = active?.code === code
     const status = region?.status ?? 'Data tidak tersedia'
     const fill = status === 'Data tidak tersedia' ? 'url(#map-unavailable)' : colors[status]
-    const label = region ? `${region.kind} ${region.name}: ${status}, ${priceLabel.toLowerCase()} ${formatRupiah(region.price)}` : feature.properties.name
+    const price = region?.price ?? region?.selectedActual ?? null
+    const label = region ? `${region.kind} ${region.name}: ${status}, ${priceLabel.toLowerCase()} ${formatRupiah(price)}` : feature.properties.name
     return <path key={`${code}-${inset ? 'inset' : 'main'}`} d={path} data-bps-code={inset ? undefined : code} data-inset-code={inset ? code : undefined} className={`${isSelected ? 'is-selected' : ''} ${isActive ? 'is-active' : ''}`} fill={fill} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : -1} aria-label={label} onMouseEnter={(event) => show(event, code)} onMouseMove={(event) => show(event, code)} onMouseLeave={() => setActive(null)} onFocus={(event) => show(event, code)} onBlur={() => setActive(null)} onClick={() => select(code)} onKeyDown={(event) => keySelect(event, code)} />
   }
 
@@ -138,7 +142,7 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
     </svg>
     {!compact && <button type="button" className="button ghost map-reset" onClick={() => { setActive(null); if (selectedCode) onSelect?.('') }}><RotateCcw size={17} />Reset sorotan</button>}
     {!compact && <div className="map-legend" aria-label="Legenda status peta">{Object.entries(colors).map(([status, color]) => <span key={status}><i className={status === 'Data tidak tersedia' ? 'pattern' : ''} style={{ background: status === 'Data tidak tersedia' ? undefined : color }} />{status}</span>)}</div>}
-    {selected && active && createPortal(<div className="map-tooltip" role="status" style={{ left: active.x, top: active.y }}><strong>{selected.kind} {selected.name}</strong><dl><div><dt>{priceLabel}</dt><dd>{formatRupiah(selected.price)}/kg</dd></div><div><dt>HET</dt><dd>{formatRupiah(selected.het)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference)} · {formatSignedPercent(selected.differencePercent)}</dd></div><div><dt>UMK</dt><dd>{formatRupiah(selected.umk)}/bulan</dd></div></dl><StatusBadge status={selected.status} /></div>, document.body)}
+    {selected && active && createPortal(<div className="map-tooltip" role="status" style={{ left: active.x, top: active.y }}><strong>{selected.kind} {selected.name}</strong><dl><div><dt>{priceLabel}</dt><dd>{formatRupiah(selected.price ?? selected.selectedActual ?? null)}/kg</dd></div><div><dt>HET</dt><dd>{formatRupiah(selected.het ?? selected.selectedHet ?? null)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference ?? null)} · {formatSignedPercent(selected.differencePercent ?? null)}</dd></div><div><dt>UMK</dt><dd>{formatRupiah(selected.umk ?? selected.selectedUmk ?? null)}/bulan</dd></div></dl><StatusBadge status={selected.status} /></div>, document.body)}
     <p className="sr-only">Peta memuat {paths.length} fitur dan {regions.length} data wilayah yang digabungkan dengan kode BPS.</p>
   </div>
 }

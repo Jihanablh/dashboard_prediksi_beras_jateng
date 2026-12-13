@@ -1,4 +1,4 @@
-import { Activity, CalendarRange, Database, SearchX, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CalendarRange, Database, SearchX, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { useEffect } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { MetricCard } from '../components/MetricCard'

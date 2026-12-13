@@ -3,46 +3,66 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PredictionDetailPage } from './PredictionDetailPage'
 import { regions } from '../data/dashboardData'
+import { PredictionDetailPage } from './PredictionDetailPage'
 
-vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>, LineChart: ({ children }: { children: ReactNode }) => <div>{children}</div>, Line: () => null, CartesianGrid: () => null, ReferenceLine: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null }))
-vi.mock('../components/RegionMap', () => ({ RegionMap: () => <div role="img" aria-label="Peta lokasi mock" /> }))
-function ReturnProbe() { const location = useLocation(); return <div>Dashboard kembali: {location.search} · scroll {(location.state as { restoreScrollY?: number } | null)?.restoreScrollY}</div> }
+vi.mock('recharts', () => ({ ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>, LineChart: ({ children }: { children: ReactNode }) => <div>{children}</div>, Line: () => null, CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null }))
+vi.mock('../components/RegionMap', () => ({ RegionMap: () => <div role="img" aria-label="Peta lokasi wilayah" /> }))
 
-describe('route canonical detail', () => {
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); sessionStorage.clear() })
-  it('direct load menampilkan breadcrumb, data harga/HET/UMK, sumber, dan perbandingan', async () => {
+function ReturnProbe() {
+  const location = useLocation()
+  return <output data-testid="return-location">{location.pathname}{location.search}|{String((location.state as { restoreScrollY?: number } | null)?.restoreScrollY)}</output>
+}
+
+const renderDetail = (entry: string | { pathname: string; search?: string; state?: unknown }) => render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="/wilayah/:code" element={<PredictionDetailPage />} /><Route path="/wilayah" element={<ReturnProbe />} /></Routes></MemoryRouter>)
+
+describe('halaman detail wilayah', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear() })
+
+  it('direct load menampilkan breadcrumb, lima tab, dan data wilayah yang tepat', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [{ date: '2026-10-11', price: 13_000 }] }) }))
-    render(<MemoryRouter initialEntries={['/wilayah/3304?period=2026']}><Routes><Route path="/wilayah/:code" element={<PredictionDetailPage />} /></Routes></MemoryRouter>)
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Dashboard›Kabupaten/Kota›Kabupaten Banjarnegara')
-    expect(screen.getByRole('heading', { name: 'Kabupaten Banjarnegara' })).toBeInTheDocument()
-    expect(screen.getByText('UMK BPS 2026').parentElement).toHaveTextContent('Rp2.327.813')
-    expect(screen.getByRole('heading', { name: 'Posisi wilayah pada periode 2026' })).toBeInTheDocument()
-    expect(screen.getByText('Sumber UMK: BPS, 2026')).toBeInTheDocument()
+    renderDetail('/wilayah/3304?period=2026')
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Beranda/Direktori Wilayah/Kabupaten Banjarnegara')
+    expect(screen.getByRole('heading', { level: 1, name: 'Kabupaten Banjarnegara' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab')).toHaveLength(5)
+    expect(screen.getByText('KODE BPS 3304 · PROFIL ANALISIS WILAYAH')).toBeInTheDocument()
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/data/prices/banjarnegara.json', expect.any(Object)))
   })
-  it('invalid id menampilkan not-found ramah', () => {
-    render(<MemoryRouter initialEntries={['/wilayah/tidak-valid']}><Routes><Route path="/wilayah/:code" element={<PredictionDetailPage />} /></Routes></MemoryRouter>)
-    expect(screen.getByRole('heading', { name: 'Wilayah tidak ditemukan' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Kembali ke dashboard/ })).toHaveAttribute('href', '/')
-  })
-  it('back memulihkan seluruh query dan posisi scroll', async () => {
+
+  it('membedakan prediksi tersedia dan tidak tersedia berdasarkan file sumber', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [] }) }))
     const user = userEvent.setup()
-    render(<MemoryRouter initialEntries={[{ pathname: '/wilayah/3304', search: '?period=2026', state: { returnTo: '/?period=2026&q=semarang&status=Di+atas+HET&jenis=Kota&sort=nama-za&tab=tabel&size=20&page=2', scrollY: 420 } }]}><Routes><Route path="/wilayah/:code" element={<PredictionDetailPage />} /><Route path="/" element={<ReturnProbe />} /></Routes></MemoryRouter>)
-    await user.click(screen.getByRole('button', { name: 'Kabupaten/Kota' }))
-    expect(screen.getByText(/period=2026.*q=semarang.*tab=tabel.*size=20.*page=2/)).toBeInTheDocument()
-    expect(screen.getByText(/scroll 420/)).toBeInTheDocument()
+    const missing = renderDetail('/wilayah/3304')
+    await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
+    expect(screen.getByRole('heading', { name: 'Prediksi belum tersedia' })).toBeInTheDocument()
+    missing.unmount()
+    renderDetail('/wilayah/3312')
+    await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
+    expect(screen.getByText('Hasil penelitian, bukan kepastian')).toBeInTheDocument()
   })
-  it('memverifikasi 35 URL canonical menampilkan kode dan nama wilayah yang tepat', () => {
+
+  it('kode tidak valid menampilkan 404 dan tautan kembali yang benar', () => {
+    renderDetail('/wilayah/tidak-valid')
+    expect(screen.getByRole('heading', { name: 'Wilayah tidak ditemukan' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Kembali ke daftar wilayah' })).toHaveAttribute('href', '/wilayah')
+  })
+
+  it('kembali ke direktori memulihkan query dan posisi scroll', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [] }) }))
+    const user = userEvent.setup()
+    renderDetail({ pathname: '/wilayah/3304', state: { returnTo: '/wilayah?q=semarang&jenis=Kota&size=20&page=2', scrollY: 420 } })
+    await user.click(screen.getByRole('button', { name: 'Kembali ke daftar wilayah' }))
+    expect(screen.getByTestId('return-location')).toHaveTextContent('/wilayah?q=semarang&jenis=Kota&size=20&page=2|420')
+  })
+
+  it('35 kode BPS membuka nama wilayah yang sesuai', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [] }) }))
     for (const region of regions) {
-      const view = render(<MemoryRouter initialEntries={[`/wilayah/${region.code}?period=2026`]}><Routes><Route path="/wilayah/:code" element={<PredictionDetailPage />} /></Routes></MemoryRouter>)
+      const view = renderDetail(`/wilayah/${region.code}`)
       expect(screen.getByRole('heading', { level: 1, name: `${region.kind} ${region.name}` })).toBeInTheDocument()
       expect(screen.getByText(new RegExp(`KODE BPS ${region.code}`))).toBeInTheDocument()
       view.unmount()
     }
-    expect(new Set(regions.map((region) => `/wilayah/${region.code}`)).size).toBe(35)
+    expect(new Set(regions.map((region) => region.code)).size).toBe(35)
   })
 })

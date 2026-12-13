@@ -43,7 +43,6 @@ export function PriceHetPage() {
   const reset = () => setParams({ period })
 
   useEffect(() => { document.title = `Harga dan HET | ${dashboardMeta.title}` }, [])
-  useEffect(() => { if (safePage !== page) update({ page: String(safePage) }) }, [page, safePage])
 
   return <div className="container page-stack">
     <PageIntro eyebrow="EKSPLORASI DATA" title="Harga Aktual dan HET" description="Analisis posisi harga aktual beras medium terhadap HET Zona I. Status tidak menggunakan nilai prediksi."><span className="period-chip">Cutoff {formatDate(dashboardMeta.latestWorkbookDate)}</span></PageIntro>

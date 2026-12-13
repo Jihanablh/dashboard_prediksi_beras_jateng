@@ -29,7 +29,7 @@ export function MapPage() {
     setParams((current) => { const next = new URLSearchParams(current); if (code) next.set('wilayah', code); else next.delete('wilayah'); return next }, { replace: true })
   }
   const changePeriod = (value: string) => setParams((current) => { const next = new URLSearchParams(current); next.set('period', value); return next }, { replace: true })
-  const changeStatus = (value: string) => setParams((current) => { const next = new URLSearchParams(current); value === 'Semua' ? next.delete('status') : next.set('status', value); return next }, { replace: true })
+  const changeStatus = (value: string) => setParams((current) => { const next = new URLSearchParams(current); if (value === 'Semua') next.delete('status'); else next.set('status', value); return next }, { replace: true })
 
   useEffect(() => { document.title = `Peta Wilayah | ${dashboardMeta.title}` }, [])
 

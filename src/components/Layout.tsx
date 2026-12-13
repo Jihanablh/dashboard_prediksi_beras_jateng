@@ -19,12 +19,11 @@ export function Layout() {
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const restoreY = (location.state as { restoreScrollY?: number } | null)?.restoreScrollY
 
   useEffect(() => {
-    setMenuOpen(false)
-    setExplorationOpen(false)
-    window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [location.pathname])
+    window.requestAnimationFrame(() => window.scrollTo({ top: typeof restoreY === 'number' ? restoreY : 0, behavior: 'auto' }))
+  }, [location.pathname, restoreY])
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setMenuOpen(false); setExplorationOpen(false) }
@@ -41,10 +40,10 @@ export function Layout() {
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand-link"><BrandLogo /></Link>
-          <nav id="navigasi-utama" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama">
+          <nav id="navigasi-utama" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) { setMenuOpen(false); setExplorationOpen(false) } }}>
             <NavLink to="/" end>Beranda</NavLink>
             <div className={`nav-dropdown ${explorationOpen ? 'is-open' : ''}`} ref={dropdownRef}>
-              <button type="button" className={location.pathname.startsWith('/eksplorasi') || location.pathname === '/wilayah' ? 'active' : ''} aria-expanded={explorationOpen} aria-controls="menu-eksplorasi" onClick={() => setExplorationOpen((value) => !value)}>
+              <button type="button" className={location.pathname.startsWith('/eksplorasi') || location.pathname === '/wilayah' ? 'active' : ''} aria-expanded={explorationOpen} aria-controls="menu-eksplorasi" onClick={() => setExplorationOpen((value) => !value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setExplorationOpen(true); window.requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>('#menu-eksplorasi a')?.focus()) } }}>
                 Eksplorasi Data <ChevronDown size={16} aria-hidden="true" />
               </button>
               <div id="menu-eksplorasi" className="dropdown-panel">

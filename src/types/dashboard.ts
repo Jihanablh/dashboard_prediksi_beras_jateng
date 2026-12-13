@@ -78,6 +78,7 @@ export interface WorkbookAudit {
     availableCount: number
     missingCount: number
     duplicateNameCount: number
+    statusMismatchCount: number
     unmatchedNames: readonly string[]
     joinMethod: string
     modelName: string | null
