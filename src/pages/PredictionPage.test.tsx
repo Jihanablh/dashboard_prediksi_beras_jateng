@@ -17,10 +17,14 @@ describe('dashboard utama', () => {
   it('memuat 6 KPI nyata, heading grafik, dan deskripsi scatter persis', () => {
     setup()
     expect(screen.getAllByRole('article').filter((element) => element.classList.contains('dashboard-kpi'))).toHaveLength(6)
-    expect(screen.getByRole('heading', { name: 'Status Harga Aktual terhadap HET' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Hubungan UMK dan Harga Aktual Beras' })).toBeInTheDocument()
-    expect(screen.getByText('Grafik menampilkan posisi harga aktual dan UMK setiap kabupaten/kota. Pola yang terlihat tidak secara otomatis menunjukkan hubungan sebab-akibat.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pusat Inteligensi Harga Beras Jawa Tengah' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bagaimana Posisi Harga Aktual terhadap HET?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bagaimana Posisi UMK dan Harga Beras Setiap Wilayah?' })).toBeInTheDocument()
+    expect(screen.getByText('Grafik menunjukkan posisi UMK dan harga aktual setiap wilayah. Pola visual yang terlihat tidak secara otomatis menunjukkan hubungan sebab-akibat.')).toBeInTheDocument()
     expect(screen.getAllByText('Sumber UMK: BPS, 2026')).toHaveLength(2)
+    expect(screen.getByText('6 dari 35 wilayah berada di atas HET.')).toBeInTheDocument()
+    expect(screen.getByText('Median harga aktual Rp13.250/kg.')).toBeInTheDocument()
+    expect(screen.getByText('Kabupaten Wonogiri: +Rp1.000 (+7,41%).')).toBeInTheDocument()
   })
 
   it('menjaga state tab di URL dan mendukung keyboard tabs', async () => {

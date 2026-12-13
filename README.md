@@ -1,6 +1,6 @@
-# Dashboard Harga Beras Medium Jawa Tengah
+# Pusat Inteligensi Harga Beras Jawa Tengah
 
-Dashboard React + TypeScript untuk membaca harga aktual beras medium, HET, dan UMK pada 35 kabupaten/kota Jawa Tengah. Harga aktual tidak diperlakukan sebagai prediksi. Semua data aplikasi dibangkitkan secara deterministik dari workbook lokal yang dibaca saja (read-only), tanpa backend atau API runtime.
+Pusat Inteligensi Harga Beras Jawa Tengah berbasis React + TypeScript untuk membaca harga aktual beras medium, HET, UMK, dan peta 35 kabupaten/kota. Harga aktual tidak diperlakukan sebagai prediksi. Semua data aplikasi dibangkitkan secara deterministik dari workbook lokal read-only; geometri dibundle lokal tanpa API peta runtime.
 
 ## Sumber data dan provenance
 
@@ -50,7 +50,10 @@ HET Zona I Rp13.500/kg tidak berasal dari workbook harga karena sheet `HET Beras
 3. memvalidasi kode, 35 cakupan wilayah, blank, duplikat, malformed, dan mismatch;
 4. mempertahankan angka, tanggal, nama, kode, satuan, dan presisi sumber;
 5. membangkitkan data typed di `src/data/generated/workbookData.ts`;
-6. membangkitkan riwayat harga statis di `public/data/prices/*.json` untuk lazy loading halaman detail.
+6. membangkitkan riwayat harga statis di `public/data/prices/*.json` untuk lazy loading halaman detail;
+7. mengambil snapshot geoBoundaries yang terkunci, melakukan subset exact-name, memvalidasi 35 Polygon/MultiPolygon dan 35 kode BPS unik, lalu membangkitkan `public/data/maps/jateng-35.geojson`.
+
+Provenance lengkap, checksum, bounds, lisensi CC BY 3.0 IGO, serta tabel mapping 35 baris tersedia di [`docs/data-audit.md`](docs/data-audit.md).
 
 Regenerasi:
 
@@ -78,8 +81,8 @@ Format angka mengikuti `id-ID`, misalnya `Rp15.250`, `Rp2.500.000`, `+5,25%`, `�
 ## Route dan state
 
 - `/` — dashboard utama, 6 KPI, analisis aktual terhadap HET, scatter UMK–harga aktual, dan analisis kabupaten/kota.
-- `/kabupaten-kota/:id` — detail canonical berbasis ID/kode stabil, riwayat aktual, sumber, serta perbandingan otomatis deskriptif.
-- `/prediksi/:id` — redirect kompatibilitas ke route canonical dengan query string dipertahankan.
+- `/wilayah/:kode-bps` — detail canonical berbasis kode BPS empat digit, riwayat aktual, peta lokasi, sumber, peringkat, serta perbandingan deskriptif.
+- `/kabupaten-kota/:id` dan `/prediksi/:id` — redirect kompatibilitas dari slug lama ke route canonical dengan query string dipertahankan.
 - `/prediksi` dan `/analisis` — redirect kompatibilitas ke dashboard.
 - `/evaluasi` — ketersediaan evaluasi model secara jujur.
 - `/tentang` — provenance, mapping, dan batasan.
@@ -110,8 +113,8 @@ npm run verify:ui
 npm audit
 ```
 
-`verify:ui` memeriksa MIME module/favicon, SPA direct load, semua route, viewport 375/768/1024/1440, light/dark, console/page error, overflow halaman, menu mobile, tema, filter/search/sort, tab keyboard, pagination 10/20/Semua, detail canonical/invalid/back state, serta regresi teks lama dan raw `svg`.
+`verify:ui` memeriksa SPA direct load, 35 route canonical, redirect legacy, 35 fitur peta dan interaksi keyboard, viewport 390/768/1280/1440 light/dark, console/page error, overflow halaman, menu mobile, tema, anchor sticky, filter/search/sort, pagination 10/20/Semua, detail/invalid, serta regresi teks lama dan raw `svg`. Screenshot QA home dan detail pada seluruh kombinasi disimpan di `artifacts/qa/` (ignored).
 
 ## Teknologi dan batasan
 
-React 18, TypeScript, Vite, React Router, Recharts, Lucide, Plus Jakarta Sans, Vitest, Testing Library, dan Playwright. Tidak ada backend, database, autentikasi, atau API eksternal. Harga terbaru antardaerah tidak selalu pada tanggal yang sama. Analisis UMK dan harga bersifat deskriptif dan tidak menyatakan korelasi atau sebab-akibat. Metrik evaluasi model tidak tersedia dalam sumber sehingga tidak dihitung atau direka.
+React 18, TypeScript, Vite, React Router, Recharts, d3-geo (hanya proyeksi/fitExtent peta), Lucide, Plus Jakarta Sans lokal, Vitest, Testing Library, dan Playwright. Tidak ada backend, database, autentikasi, basemap, API key, atau API data runtime. Harga terbaru antardaerah tidak selalu pada tanggal yang sama. Analisis UMK dan harga bersifat deskriptif dan tidak menyatakan korelasi atau sebab-akibat. Metrik evaluasi model tidak tersedia dalam sumber sehingga tidak dihitung atau direka.

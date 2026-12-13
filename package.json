@@ -14,10 +14,11 @@
     "preview": "vite preview",
     "preview:open": "vite preview --open",
     "verify:ui": "node scripts/verify-ui.mjs",
-    "data:generate": "node scripts/generate-dashboard-data.mjs"
+    "data:generate": "node scripts/generate-dashboard-data.mjs && node scripts/generate-jateng-geometry.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
+    "d3-geo": "^3.1.1",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -30,6 +31,7 @@
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
     "@types/node": "^22.10.2",
+    "@types/d3-geo": "^3.1.0",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^6.3.1",
