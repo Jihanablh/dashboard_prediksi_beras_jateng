@@ -3,12 +3,11 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { dashboardMeta } from '../data/dashboardData'
 import { useTheme } from '../hooks/useTheme'
+import { formatDate } from '../utils/format'
 import { BrandLogo } from './BrandLogo'
 
 const navItems = [
-  { to: '/', label: 'Beranda', end: true },
-  { to: '/prediksi', label: 'Harga Wilayah' },
-  { to: '/analisis', label: 'Analisis HET' },
+  { to: '/', label: 'Dashboard', end: true },
   { to: '/evaluasi', label: 'Evaluasi Model' },
   { to: '/tentang', label: 'Tentang Dashboard' },
 ]
@@ -45,7 +44,7 @@ export function Layout() {
         <div className="container footer-inner">
           <div><BrandLogo /><p>Prototipe akademik pemantauan harga aktual beras medium.</p></div>
           <div><strong>{dashboardMeta.researcher}</strong><span>Peneliti dan pengembang dashboard</span></div>
-          <div><span>Workbook sumber hingga</span><strong>11 Oktober 2026</strong></div>
+          <div><span>Data harga hingga</span><strong>{formatDate(dashboardMeta.latestWorkbookDate)}</strong></div>
         </div>
       </footer>
     </div>

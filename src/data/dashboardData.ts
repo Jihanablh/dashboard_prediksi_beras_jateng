@@ -7,10 +7,11 @@ export const dashboardMeta = {
   historyStartDate: workbookAudit.periodStart, latestWorkbookDate: workbookAudit.periodEnd,
   het: 13_500, hetZone: 'Zona I', hetBasis: 'Keputusan Kepala Badan Pangan Nasional Nomor 299 Tahun 2025', hetEffectiveDate: '2025-08-22',
   priceSourceName: 'Panel Harga Pangan Badan Pangan Nasional', priceSourceUrl: 'https://panelharga.badanpangan.go.id/',
-  disclaimer: 'Dashboard ini merupakan prototipe akademik untuk dukungan analisis. Workbook sumber menyediakan harga aktual, bukan prediksi, UMK, atau metrik model. Nilai yang tidak tersedia ditandai secara eksplisit.',
+  umkSourceName: workbookAudit.umk.sourceName, umkSourceUrl: 'https://jateng.bps.go.id/id/statistics-table/2/NzA4IzI%3D/upah-minimum-kabupaten-kota-di-provinsi-jawa-tengah.html',
+  disclaimer: 'Harga merupakan data aktual dari workbook. HET adalah konfigurasi kebijakan terpisah, sedangkan UMK berasal dari workbook BPS. Perbandingan harga dan UMK bersifat deskriptif.',
 } as const
-export const regions = generatedRegions.map((region) => ({ ...region, prediction: null, predictionDate: null, umk: null, het: dashboardMeta.het }))
-export const modelMetrics = [] as const
+export const regions = generatedRegions.map((region) => ({ ...region, het: dashboardMeta.het }))
+export const periods = [...new Set(regions.flatMap((region) => Object.keys(region.yearlyActual)))].sort((a, b) => b.localeCompare(a))
 export const regulations: readonly Regulation[] = [
   { nama: 'Peraturan Menteri Perdagangan Nomor 57 Tahun 2017', status: 'Tidak berlaku', url: 'https://jdih.kemendag.go.id/peraturan/detail/1038/1' },
   { nama: 'Peraturan Badan Pangan Nasional Nomor 7 Tahun 2023', status: 'Rujukan historis', url: 'https://peraturan.bpk.go.id/Details/307647/peraturan-bapanas-no-7-tahun-2023' },

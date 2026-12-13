@@ -1,10 +1,11 @@
-import { AlertTriangle, CheckCircle2, CircleHelp } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CircleHelp, Equal } from 'lucide-react'
 import type { PriceStatus } from '../types/dashboard'
 
 const icons = {
-  'Di Bawah/Setara HET': CheckCircle2,
-  'Di Atas HET': AlertTriangle,
-  'Data Tidak Tersedia': CircleHelp,
+  'Di atas HET': AlertTriangle,
+  'Sesuai HET': Equal,
+  'Di bawah HET': CheckCircle2,
+  'Data tidak tersedia': CircleHelp,
 }
 
 export function StatusBadge({ status }: { status: PriceStatus }) {
