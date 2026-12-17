@@ -11,7 +11,7 @@ Platform Prediksi dan Analisis Harga Beras Medium Jawa Tengah berbasis React, Ty
 - `/wilayah` — direktori 35 kabupaten/kota.
 - `/wilayah/:kode-bps` — profil wilayah dengan lima tab.
 - `/prediksi` — hasil prediksi H+1 dari workbook penelitian.
-- `/evaluasi-model` — status ketersediaan artefak evaluasi model.
+- `/evaluasi-model` — antarmuka evaluasi LightGBM dengan fixture sementara yang diberi label jelas.
 - `/metodologi` — sumber, integrasi, formula, dan batasan penelitian.
 - `/tentang` — latar belakang, tujuan, ruang lingkup, dan disclaimer.
 
@@ -59,6 +59,12 @@ Geometri lokal `public/data/maps/jateng-35.geojson` memuat 35 Polygon/MultiPolyg
 - Outlier statistika memakai aturan IQR: di bawah `Q1 − 1,5 × IQR` atau di atas `Q3 + 1,5 × IQR`.
 - Missing value tidak diimputasi menjadi nol.
 
+## Dataset evaluasi sementara
+
+Seluruh angka evaluasi model berada hanya di `src/data/evaluationData.ts` dengan `schemaVersion: evaluation-ui-v1` dan `provenance: temporary-ui-fixture`. Fixture ini dipakai bersama oleh halaman Evaluasi Model dan tab Evaluasi pada 35 halaman wilayah. Angka MAE, RMSE, MAPE, fold, residual, skenario, dan ranking di dalamnya adalah demonstrasi antarmuka, bukan klaim akurasi final tervalidasi.
+
+Untuk menggantinya, siapkan ekspor dengan schema yang sama, ganti satu objek `evaluationDataset`, ubah provenance/label/status sesuai artefak yang benar-benar tervalidasi, lalu jalankan lint, typecheck, test, build, dan `verify:ui`. Jangan menaruh angka evaluasi di `workbookData.ts`, dan jangan mengubah 25 nilai prediksi asli atau 10 status kosong.
+
 ## Instalasi dan pengembangan
 
 Persyaratan: Node.js 20+ dan npm.
@@ -97,6 +103,6 @@ Data generated yang diperlukan aplikasi harus sudah diregenerasi dan di-commit s
 ## Batasan
 
 - Tidak ada backend, database, autentikasi, API data runtime, atau pembaruan otomatis.
-- Artefak MAE, RMSE, MAPE, skenario, fold, hyperparameter, dan nama model tidak ditemukan di folder project; UI menyatakan belum tersedia dan tidak membuat angka contoh.
+- Artefak evaluasi final belum tersedia; UI menggunakan satu fixture sementara terisolasi dan tidak mengklaim akurasi tervalidasi.
 - Analisis UMK–harga bersifat deskriptif, bukan bukti korelasi atau sebab-akibat.
 - Prediksi adalah hasil penelitian untuk tanggal target tetap, bukan kepastian harga atau rekomendasi kebijakan.

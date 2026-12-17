@@ -1,5 +1,5 @@
 import { geoMercator, geoPath } from 'd3-geo'
-import { AlertCircle, RotateCcw } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PriceStatus } from '../types/dashboard'
@@ -20,6 +20,7 @@ export type MapRegion = {
   selectedActual?: number | null
   selectedHet?: number | null
   selectedUmk?: number | null
+  dimmed?: boolean
 }
 
 const colors: Record<PriceStatus, string> = {
@@ -129,7 +130,7 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
     const fill = status === 'Data tidak tersedia' ? 'url(#map-unavailable)' : colors[status]
     const price = region?.price ?? region?.selectedActual ?? null
     const label = region ? `${region.kind} ${region.name}: ${status}, ${priceLabel.toLowerCase()} ${formatRupiah(price)}` : feature.properties.name
-    return <path key={`${code}-${inset ? 'inset' : 'main'}`} d={path} data-bps-code={inset ? undefined : code} data-inset-code={inset ? code : undefined} className={`${isSelected ? 'is-selected' : ''} ${isActive ? 'is-active' : ''}`} fill={fill} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : -1} aria-label={label} onMouseEnter={(event) => show(event, code)} onMouseMove={(event) => show(event, code)} onMouseLeave={() => setActive(null)} onFocus={(event) => show(event, code)} onBlur={() => setActive(null)} onClick={() => select(code)} onKeyDown={(event) => keySelect(event, code)} />
+    return <path key={`${code}-${inset ? 'inset' : 'main'}`} d={path} data-bps-code={inset ? undefined : code} data-inset-code={inset ? code : undefined} className={`${isSelected ? 'is-selected' : ''} ${isActive ? 'is-active' : ''} ${region?.dimmed ? 'is-dimmed' : ''} ${selectedCode && !isSelected ? 'selection-muted' : ''}`} fill={fill} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : -1} aria-label={label} onMouseEnter={(event) => show(event, code)} onMouseMove={(event) => show(event, code)} onMouseLeave={() => setActive(null)} onFocus={(event) => show(event, code)} onBlur={() => setActive(null)} onClick={() => select(code)} onKeyDown={(event) => keySelect(event, code)} />
   }
 
   return <div className={`region-map ${compact ? 'compact' : ''}`}>
@@ -140,7 +141,6 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
       <g className="map-features">{paths.map(({ feature, path }) => renderPath(feature, path))}</g>
       {projectionData.islands.length > 0 && <g className="map-inset" transform={`translate(${width - 150} 28)`}><rect x="-12" y="-18" width="142" height="126" rx="8" /><text x="0" y="-3">Karimunjawa</text>{projectionData.islands.map(({ feature, path }) => renderPath(feature, path, true))}</g>}
     </svg>
-    {!compact && <button type="button" className="button ghost map-reset" onClick={() => { setActive(null); if (selectedCode) onSelect?.('') }}><RotateCcw size={17} />Reset sorotan</button>}
     {!compact && <div className="map-legend" aria-label="Legenda status peta">{Object.entries(colors).map(([status, color]) => <span key={status}><i className={status === 'Data tidak tersedia' ? 'pattern' : ''} style={{ background: status === 'Data tidak tersedia' ? undefined : color }} />{status}</span>)}</div>}
     {selected && active && createPortal(<div className="map-tooltip" role="status" style={{ left: active.x, top: active.y }}><strong>{selected.kind} {selected.name}</strong><dl><div><dt>{priceLabel}</dt><dd>{formatRupiah(selected.price ?? selected.selectedActual ?? null)}/kg</dd></div><div><dt>HET</dt><dd>{formatRupiah(selected.het ?? selected.selectedHet ?? null)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference ?? null)} · {formatSignedPercent(selected.differencePercent ?? null)}</dd></div><div><dt>UMK</dt><dd>{formatRupiah(selected.umk ?? selected.selectedUmk ?? null)}/bulan</dd></div></dl><StatusBadge status={selected.status} /></div>, document.body)}
     <p className="sr-only">Peta memuat {paths.length} fitur dan {regions.length} data wilayah yang digabungkan dengan kode BPS.</p>

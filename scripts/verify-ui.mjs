@@ -68,7 +68,7 @@ try {
 
       await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' })
       assert(await page.getByRole('heading', { level: 1, name: 'Inteligensi Beras Jateng' }).isVisible(), `${width}px ${colorScheme}: hero tidak terlihat`)
-      assert(await page.locator('[data-bps-code]').count() === 35, `${width}px ${colorScheme}: miniatur peta bukan 35 wilayah`)
+      assert(await page.locator('.hero-map [data-bps-code]').count() === 35, `${width}px ${colorScheme}: miniatur peta hero bukan 35 wilayah`)
       if (width <= 768) {
         const menu = page.locator('.menu-toggle')
         await menu.click()
@@ -122,6 +122,13 @@ try {
   await page.goto(`${baseUrl}/prediksi?ketersediaan=Belum+tersedia&size=all`, { waitUntil: 'networkidle' })
   assert(await page.locator('tbody tr').count() === 10, 'Jumlah prediksi belum tersedia bukan 10')
   assert(await page.getByText('Prediksi belum tersedia').count() >= 10, 'Status prediksi kosong tidak ditampilkan')
+
+  await page.goto(`${baseUrl}/evaluasi-model`, { waitUntil: 'networkidle' })
+  assert(await page.getByText(/Dataset evaluasi sementara/).count() >= 1, 'Label dataset evaluasi sementara tidak tampil')
+  assert(await page.locator('tbody tr').count() === 10, 'Tabel evaluasi default bukan 10 baris')
+  await page.getByRole('combobox', { name: 'Tampilkan' }).selectOption('all')
+  await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 35)
+  assert(await page.getByRole('link', { name: 'Detail' }).count() === 35, 'Aksi evaluasi wilayah bukan 35 Detail')
 
   for (const feature of geometry.features) {
     const response = await page.goto(`${baseUrl}/wilayah/${feature.properties.bpsCode}`, { waitUntil: 'domcontentloaded' })

@@ -1,6 +1,6 @@
 # Laporan implementasi Inteligensi Beras Jateng
 
-Tanggal verifikasi: 13 Desember 2026.
+Tanggal verifikasi terbaru: 17 Desember 2026.
 
 ## 1. Ringkasan hasil
 
@@ -19,7 +19,7 @@ Route utama: `/`, `/eksplorasi/harga-het`, `/eksplorasi/peta`, `/eksplorasi/stat
 | Prediksi | target 2026-10-12, 35 baris, 25 numerik, 10 kosong | mapping eksplisit nama→kode BPS, status sumber divalidasi |
 | HET | sheet workbook kosong | konfigurasi Rp13.500/kg, efektif 2025-08-22 |
 | Geometri | 35 Polygon/MultiPolygon | exact join kode BPS, inset Karimunjawa |
-| Evaluasi model | artefak metrik/model tidak ditemukan | ditampilkan sebagai belum tersedia |
+| Evaluasi model | artefak final belum tersedia | satu fixture UI LightGBM sementara, terisolasi, berlabel jelas |
 
 Tidak ada nilai kosong yang diganti dengan angka buatan. Harga prediksi tidak dipakai sebagai harga aktual.
 
@@ -32,7 +32,11 @@ Tidak ada nilai kosong yang diganti dengan angka buatan. Harga prediksi tidak di
 - Statistika Data terpisah dari Evaluasi Model dan memuat statistik distribusi, histogram, tren bulanan, boxplot, kelengkapan, missing, dan outlier IQR.
 - Prediksi memakai file asli, menampilkan 25 nilai dan 10 status belum tersedia, tanpa interval rekaan.
 - Direktori menyediakan akses non-peta ke seluruh profil.
-- Detail wilayah memiliki tab Ringkasan, Tren Harga, Prediksi, Evaluasi Model, dan Sumber Data; posisi scroll dibuka dari atas dan konteks daftar dipulihkan saat kembali.
+- Detail wilayah memiliki tab Ringkasan, Tren Harga, Prediksi, Evaluasi Model, dan Sumber Data; tren menerapkan HET mulai 22 Agustus 2025 dan prediksi memisahkan status forecast dari aktual.
+- Evaluasi LightGBM memuat ringkasan model, MAE/RMSE/MAPE, pembanding, empat fold expanding-window, tren bulanan, ranking regional, residual, skenario A–D, serta tabel 35 wilayah dengan 10/20/Semua dan satu aksi Detail.
+- Prediksi tetap persis 25 nilai tersedia dan 10 kosong, dengan visual cakupan 25/35 dan em dash hanya untuk kalkulasi yang mustahil.
+- Beranda memuat Denyut Harga Beras Jawa Tengah berbasis data aktual dengan periode manual, peta, perubahan antarperiode, dan insight netral.
+- Peta mempunyai ringkasan awal Jawa Tengah; klik hanya memilih, filter meredupkan wilayah lain, dan reset berada di toolbar agar tidak menimpa inset Karimunjawa.
 - Seluruh copy brand, metadata, breadcrumb, footer, dan title browser dikonsistenkan.
 - Raw text `svg`, catatan lama, aksi Bandingkan, drawer/modal detail, dan klaim real-time dihapus.
 
@@ -54,17 +58,25 @@ Semua kontrol mempunyai label/nama aksesibel, focus-visible, keyboard navigation
 - `npm run data:generate`: lulus; harga 35 wilayah, UMK 35/35, prediksi 25 tersedia/10 kosong, geometri 35.
 - `npm run lint`: lulus, 0 warning/error.
 - `npm run typecheck`: lulus.
-- `npm test -- --run`: 5 file, 19 test lulus.
-- `npm run build`: lulus, 2.197 modul ditransformasi.
+- `npm test`: 6 file, 21 test lulus.
+- `npm run build`: lulus, 2.200 modul ditransformasi.
 - `npm run verify:ui`: lulus 72 kombinasi route/viewport/tema, 35 route wilayah, tooltip, tabel, prediksi, MIME, console, dan overflow.
 - Direct refresh, invalid code, generic 404, mobile menu, dark mode, keyboard, filter, search, pagination, dan state kembali terverifikasi.
 
-Screenshot final: `artifacts/qa/home-1440-light.png`, `home-390-light.png`, `home-1440-dark.png`, `home-390-dark.png`, `map-390-light.png`, dan `statistics-1440-light.png`.
+Screenshot final mencakup `artifacts/qa/home-{390,1440}-{light,dark}.png`, `evaluation-{390,768,1280,1440}-light.png`, dan `region-forecast-1440-light.png`.
+
+### Fixture evaluasi dan cara mengganti
+
+Satu-satunya placeholder berada di `src/data/evaluationData.ts`. Ganti objek `evaluationDataset` dengan ekspor yang memenuhi schema yang sama, pertahankan unit MAE/RMSE dalam Rp/kg dan MAPE dalam persen, perbarui provenance/label, kemudian jalankan seluruh verifikasi. Fixture tidak boleh digabungkan ke data prediksi asli atau workbook generated.
+
+### Berkas yang berubah pada revisi 17 Desember 2026
+
+`src/data/evaluationData.ts`, halaman Home/Evaluation/Prediction/PredictionDetail/Map/Methodology, `RegionMap`, formatter Rupiah, stylesheet, pengujian Prediction/PredictionDetail/Evaluation, skrip QA, README, dan laporan ini. Workbook sumber, generator, data generated asli, serta hash pada `docs/data-audit.md` tidak diubah.
 
 ## 8. Keterbatasan
 
 - Geometri administratif merepresentasikan 2020, sedangkan dataset penelitian sampai 2026.
 - HET berasal dari konfigurasi kebijakan karena sheet `HET Beras` kosong.
-- Evaluasi model, nama model, skenario, fold, hyperparameter, dan fitur pemodelan tidak dapat diverifikasi dari folder project, sehingga tidak diklaim.
+- Angka evaluasi LightGBM masih fixture sementara untuk UI, bukan hasil final yang boleh dikutip; hyperparameter dan artefak training tervalidasi masih belum tersedia.
 - Prediksi tersedia untuk 25 dari 35 wilayah; 10 wilayah tetap diberi status belum tersedia.
 - Remote GitHub tersedia; push dan deployment produksi tidak dilakukan karena tugas ini tidak memberi otorisasi untuk mengubah layanan eksternal.

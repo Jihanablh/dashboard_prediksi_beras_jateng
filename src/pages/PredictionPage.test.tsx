@@ -21,7 +21,8 @@ describe('halaman prediksi H+1', () => {
     setup()
     expect(screen.getByRole('heading', { level: 1, name: 'Prediksi Harga H+1' })).toBeInTheDocument()
     expect(screen.getByText(/25 tersedia/)).toHaveTextContent('25 tersedia · 10 belum tersedia')
-    expect(screen.getByText('Belum tersedia pada file')).toBeInTheDocument()
+    expect(screen.getByText('LightGBM')).toBeInTheDocument()
+    expect(screen.getByText('25/35')).toBeInTheDocument()
     expect(screen.getByText('25 wilayah')).toBeInTheDocument()
   })
 

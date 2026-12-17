@@ -38,7 +38,8 @@ describe('halaman detail wilayah', () => {
     missing.unmount()
     renderDetail('/wilayah/3312')
     await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
-    expect(screen.getByText('Hasil penelitian, bukan kepastian')).toBeInTheDocument()
+    expect(screen.getByText(/Prediksi bukan kepastian harga/)).toBeInTheDocument()
+    expect(screen.getByText('Status prediksi terhadap HET')).toBeInTheDocument()
   })
 
   it('kode tidak valid menampilkan 404 dan tautan kembali yang benar', () => {
