@@ -35,11 +35,22 @@ describe('halaman detail wilayah', () => {
     const missing = renderDetail('/wilayah/3304')
     await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
     expect(screen.getByRole('heading', { name: 'Prediksi belum tersedia' })).toBeInTheDocument()
+    expect(screen.queryByText('AKTUAL KE PREDIKSI')).not.toBeInTheDocument()
     missing.unmount()
     renderDetail('/wilayah/3312')
     await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
     expect(screen.getByText(/Prediksi bukan kepastian harga/)).toBeInTheDocument()
     expect(screen.getByText('Status prediksi terhadap HET')).toBeInTheDocument()
+  })
+
+  it('grafik prediksi memakai enam observasi aktual asli, satu endpoint forecast, dan HET numerik', async () => {
+    const history = ['2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11'].map((date) => ({ date, price: 14_500 }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history }) }))
+    renderDetail('/wilayah/3312?tab=prediksi')
+    expect(screen.getByText('HET target')).toBeInTheDocument()
+    expect(screen.getByText('Zona I · berlaku pada tanggal target')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(/Grafik memakai 6 observasi aktual asli/)).toHaveTextContent('11 Oktober 2026'))
+    expect(screen.getByText(/satu endpoint prediksi untuk 12 Oktober 2026/)).toBeInTheDocument()
   })
 
   it('kode tidak valid menampilkan 404 dan tautan kembali yang benar', () => {

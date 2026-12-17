@@ -58,7 +58,7 @@ Semua kontrol mempunyai label/nama aksesibel, focus-visible, keyboard navigation
 - `npm run data:generate`: lulus; harga 35 wilayah, UMK 35/35, prediksi 25 tersedia/10 kosong, geometri 35.
 - `npm run lint`: lulus, 0 warning/error.
 - `npm run typecheck`: lulus.
-- `npm test`: 6 file, 21 test lulus.
+- `npm test`: 6 file, 22 test lulus.
 - `npm run build`: lulus, 2.200 modul ditransformasi.
 - `npm run verify:ui`: lulus 72 kombinasi route/viewport/tema, 35 route wilayah, tooltip, tabel, prediksi, MIME, console, dan overflow.
 - Direct refresh, invalid code, generic 404, mobile menu, dark mode, keyboard, filter, search, pagination, dan state kembali terverifikasi.
@@ -68,6 +68,13 @@ Screenshot final mencakup `artifacts/qa/home-{390,1440}-{light,dark}.png`, `eval
 ### Fixture evaluasi dan cara mengganti
 
 Satu-satunya placeholder berada di `src/data/evaluationData.ts`. Ganti objek `evaluationDataset` dengan ekspor yang memenuhi schema yang sama, pertahankan unit MAE/RMSE dalam Rp/kg dan MAPE dalam persen, perbarui provenance/label, kemudian jalankan seluruh verifikasi. Fixture tidak boleh digabungkan ke data prediksi asli atau workbook generated.
+
+### Koreksi lanjutan 17 Desember 2026
+
+- Tabel evaluasi regional kini memakai tepat delapan kolom: No, Kabupaten/kota, Kode BPS, MAE (Rp/kg), RMSE (Rp/kg), MAPE (%), Peringkat, dan Aksi. Satu-satunya aksi berlabel `Lihat evaluasi` dan menuju tab Evaluasi wilayah.
+- Grafik prediksi wilayah memakai enam observasi aktual terbaru dari JSON harga asli, satu endpoint prediksi asli bila tersedia, serta garis HET putus-putus. Wilayah tanpa prediksi tetap menampilkan empty state tanpa grafik.
+- Fakta prediksi kini menyebut HET target secara numerik, tanggal aktual terakhir, dan tanggal target. QA interaksi memeriksa ketiga fakta, tiga seri grafik, kontrak kolom, serta tautan aksi.
+- Tidak ada kekurangan lain yang ditemukan dalam ruang lingkup koreksi ini. Keterbatasan yang tetap disengaja adalah angka evaluasi masih fixture sementara sampai artefak evaluasi final tervalidasi tersedia.
 
 ### Berkas yang berubah pada revisi 17 Desember 2026
 
