@@ -1,11 +1,34 @@
 import { regions } from './dashboardData'
 
-export type EvaluationMetric = { mae: number; rmse: number; mape: number }
-export type RegionalEvaluation = EvaluationMetric & {
+export interface EvaluationMetric { mae: number; rmse: number; mape: number }
+export interface RegionalEvaluation extends EvaluationMetric {
   code: string
   label: string
-  sampleCount: number
-  bias: number
+  sampleCount?: number | null
+  bias?: number | null
+}
+export interface ModelComparison extends EvaluationMetric { model: string }
+export interface FoldEvaluation extends EvaluationMetric { fold: string; train: string; validation: string }
+export interface MonthlyEvaluation extends EvaluationMetric { month: string }
+export interface ScenarioEvaluation { id: string; label: string; description: string; mae: number }
+export interface ResidualBin { range: string; count: number }
+
+/** Stable replacement contract for temporary fixtures and validated exports. */
+export interface EvaluationDataset {
+  schemaVersion: string
+  provenance: string
+  isTemporary: boolean
+  label: string
+  evaluationStatus: string
+  model: { name: string; task: string; version?: string | null }
+  period: { observations: string; evaluation: string; folds: number; method: string }
+  aggregate: EvaluationMetric
+  comparison: readonly ModelComparison[]
+  folds: readonly FoldEvaluation[]
+  monthly: readonly MonthlyEvaluation[]
+  scenarios: readonly ScenarioEvaluation[]
+  residuals: readonly ResidualBin[]
+  regions: readonly RegionalEvaluation[]
 }
 
 /**
@@ -17,16 +40,15 @@ export type RegionalEvaluation = EvaluationMetric & {
  * signed evaluation artefact is available. Never merge these figures into
  * workbookData.ts or the genuine H+1 prediction output.
  */
-export const evaluationDataset = {
+export const evaluationDataset: EvaluationDataset = {
   schemaVersion: 'evaluation-ui-v1',
-  provenance: 'temporary-ui-fixture' as const,
+  provenance: 'temporary-ui-fixture',
   isTemporary: true,
   label: 'Dataset evaluasi sementara — untuk demonstrasi antarmuka',
+  evaluationStatus: 'Data evaluasi sementara untuk demonstrasi antarmuka; belum tervalidasi sebagai hasil akhir penelitian.',
   model: {
     name: 'LightGBM',
     task: 'Regresi harga beras medium H+1',
-    status: 'Konfigurasi sementara; belum tervalidasi sebagai hasil akhir penelitian',
-    features: ['lag harga', 'rata-rata bergerak', 'volatilitas historis', 'hari dalam pekan', 'bulan', 'kode wilayah'],
   },
   period: {
     observations: '3 Januari 2021–31 Agustus 2026',
@@ -75,7 +97,5 @@ export const evaluationDataset = {
       bias: ((index * 37) % 161) - 80,
     }
   }),
-} as const
-
-export type EvaluationDataset = typeof evaluationDataset
+}
 

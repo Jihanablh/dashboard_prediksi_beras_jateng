@@ -67,7 +67,7 @@ Screenshot final mencakup `artifacts/qa/home-{390,1440}-{light,dark}.png`, `eval
 
 ### Fixture evaluasi dan cara mengganti
 
-Satu-satunya placeholder berada di `src/data/evaluationData.ts`. Ganti objek `evaluationDataset` dengan ekspor yang memenuhi schema yang sama, pertahankan unit MAE/RMSE dalam Rp/kg dan MAPE dalam persen, perbarui provenance/label, kemudian jalankan seluruh verifikasi. Fixture tidak boleh digabungkan ke data prediksi asli atau workbook generated.
+Satu-satunya placeholder berada di `src/data/evaluationData.ts`. File ini mengekspor interface non-literal `EvaluationDataset`; provenance berupa string, status sementara berupa boolean, status data berupa teks, array memakai tipe eksplisit, dan sampleCount/bias regional bersifat opsional. Ganti objek `evaluationDataset` dengan objek bertipe interface tersebut, pertahankan unit MAE/RMSE dalam Rp/kg dan MAPE dalam persen, set `isTemporary: false`, isi provenance/label/evaluationStatus berdasarkan artefak nyata, kemudian jalankan seluruh verifikasi. UI menyesuaikan copy otomatis tanpa perubahan komponen. Fixture tidak boleh digabungkan ke data prediksi asli atau workbook generated.
 
 ### Koreksi lanjutan 17 Desember 2026
 
@@ -75,6 +75,7 @@ Satu-satunya placeholder berada di `src/data/evaluationData.ts`. Ganti objek `ev
 - Grafik prediksi wilayah memakai enam observasi aktual terbaru dari JSON harga asli, satu endpoint prediksi asli bila tersedia, serta garis HET putus-putus. Wilayah tanpa prediksi tetap menampilkan empty state tanpa grafik.
 - Fakta prediksi kini menyebut HET target secara numerik, tanggal aktual terakhir, dan tanggal target. QA interaksi memeriksa ketiga fakta, tiga seri grafik, kontrak kolom, serta tautan aksi.
 - Tidak ada kekurangan lain yang ditemukan dalam ruang lingkup koreksi ini. Keterbatasan yang tetap disengaja adalah angka evaluasi masih fixture sementara sampai artefak evaluasi final tervalidasi tersedia.
+- Schema penggantian tidak lagi diturunkan dari literal fixture. Klaim fitur dan konfigurasi LightGBM yang tidak memiliki artefak pendukung telah dihapus; data hanya mempertahankan nama model dan target H+1 yang diminta pemilik.
 
 ### Berkas yang berubah pada revisi 17 Desember 2026
 

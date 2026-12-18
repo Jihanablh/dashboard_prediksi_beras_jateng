@@ -59,11 +59,11 @@ Geometri lokal `public/data/maps/jateng-35.geojson` memuat 35 Polygon/MultiPolyg
 - Outlier statistika memakai aturan IQR: di bawah `Q1 − 1,5 × IQR` atau di atas `Q3 + 1,5 × IQR`.
 - Missing value tidak diimputasi menjadi nol.
 
-## Dataset evaluasi sementara
+## Skema dataset evaluasi yang dapat diganti
 
-Seluruh angka evaluasi model berada hanya di `src/data/evaluationData.ts` dengan `schemaVersion: evaluation-ui-v1` dan `provenance: temporary-ui-fixture`. Fixture ini dipakai bersama oleh halaman Evaluasi Model dan tab Evaluasi pada 35 halaman wilayah. Angka MAE, RMSE, MAPE, fold, residual, skenario, dan ranking di dalamnya adalah demonstrasi antarmuka, bukan klaim akurasi final tervalidasi.
+`src/data/evaluationData.ts` mengekspor interface eksplisit `EvaluationDataset` dan satu `evaluationDataset: EvaluationDataset`. Interface memakai `provenance: string`, `isTemporary: boolean`, `evaluationStatus: string`, array bertipe stabil, serta `sampleCount`/`bias` regional opsional. Karena itu ekspor sementara maupun artefak tervalidasi dapat memakai kontrak yang sama tanpa perubahan halaman. Fixture saat ini tetap memakai `schemaVersion: evaluation-ui-v1` dan `provenance: temporary-ui-fixture`; angkanya bukan klaim akurasi final.
 
-Untuk menggantinya, siapkan ekspor dengan schema yang sama, ganti satu objek `evaluationDataset`, ubah provenance/label/status sesuai artefak yang benar-benar tervalidasi, lalu jalankan lint, typecheck, test, build, dan `verify:ui`. Jangan menaruh angka evaluasi di `workbookData.ts`, dan jangan mengubah 25 nilai prediksi asli atau 10 status kosong.
+Untuk menggantinya, type objek baru sebagai `EvaluationDataset`, isi provenance/label/evaluationStatus dari artefak nyata, set `isTemporary: false`, lalu ganti ekspor `evaluationDataset`. UI otomatis mengubah label sementara/tervalidasi; tidak ada komponen yang perlu diedit. Jangan menaruh angka evaluasi di `workbookData.ts`, jangan menambahkan fitur atau konfigurasi model yang tidak tercantum di artefak, dan jangan mengubah 25 nilai prediksi asli atau 10 status kosong. Setelah penggantian, jalankan lint, typecheck, test, build, dan `verify:ui`.
 
 ## Instalasi dan pengembangan
 

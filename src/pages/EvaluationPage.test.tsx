@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { evaluationDataset } from '../data/evaluationData'
+import { evaluationDataset, type EvaluationDataset } from '../data/evaluationData'
 import { EvaluationPage } from './EvaluationPage'
 
 vi.mock('recharts', () => ({
@@ -21,7 +21,22 @@ describe('halaman evaluasi model', () => {
     render(<MemoryRouter><EvaluationPage /></MemoryRouter>)
     expect(screen.getByRole('heading', { level: 1, name: 'Evaluasi Model LightGBM' })).toBeInTheDocument()
     expect(screen.getAllByText(evaluationDataset.label).length).toBeGreaterThan(0)
-    expect(screen.getByText(/bukan klaim akurasi final/)).toBeInTheDocument()
+    expect(screen.getAllByText(/belum tervalidasi sebagai hasil akhir penelitian/).length).toBeGreaterThan(0)
+    expect(evaluationDataset.model).toEqual({ name: 'LightGBM', task: 'Regresi harga beras medium H+1' })
+  })
+
+  it('schema menerima pengganti tervalidasi tanpa literal fixture atau field regional opsional', () => {
+    const validatedReplacement: EvaluationDataset = {
+      ...evaluationDataset,
+      provenance: 'validated-research-export-2026-10',
+      isTemporary: false,
+      label: 'Artefak evaluasi tervalidasi',
+      evaluationStatus: 'Divalidasi oleh tim penelitian pada 20 Oktober 2026.',
+      regions: evaluationDataset.regions.map((region) => ({ code: region.code, label: region.label, mae: region.mae, rmse: region.rmse, mape: region.mape })),
+    }
+    expect(validatedReplacement.isTemporary).toBe(false)
+    expect(validatedReplacement.provenance).toBe('validated-research-export-2026-10')
+    expect(validatedReplacement.regions[0]?.sampleCount).toBeUndefined()
   })
 
   it('menampilkan tepat 35 evaluasi wilayah dalam pilihan 10, 20, dan semua', async () => {
