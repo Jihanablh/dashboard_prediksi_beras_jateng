@@ -46,6 +46,9 @@ describe('halaman prediksi H+1', () => {
     expect(screen.queryByRole('dialog', { name: 'Filter' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Hapus filter Prediksi tersedia' }))
     expect(screen.getByText('Menampilkan 1–35 dari 35 wilayah')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Filter/ }))
+    await user.selectOptions(screen.getByLabelText('Ketersediaan'), 'Tidak tersedia')
+    expect(screen.getByText('Menampilkan 1–10 dari 10 wilayah')).toBeInTheDocument()
   })
 
   it('membuka rincian baris tanpa menyaring tabel', async () => {

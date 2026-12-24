@@ -27,11 +27,13 @@ import { formatDate, formatDecimal, formatRupiah, formatShortDate, formatSignedP
 const sortOptions = [{ value: 'prediksi-desc', label: 'Prediksi tertinggi' }, { value: 'prediksi-asc', label: 'Prediksi terendah' }, { value: 'perubahan-desc', label: 'Kenaikan terbesar' }, { value: 'perubahan-asc', label: 'Penurunan terbesar' }, { value: 'nama', label: 'Nama A–Z' }]
 const actualByCode = new Map(targetDateResults.map((item) => [item.code, item.actual]))
 
+const availabilityOptions = ['Semua', 'Tersedia', 'Tidak tersedia']
+
 export function PredictionPage() {
   const [params, setParams] = useSearchParams()
   const [allChanges, setAllChanges] = useState(false)
   const search = params.get('q') ?? ''
-  const availability = params.get('ketersediaan') ?? 'Semua'
+  const availability = availabilityOptions.find((item) => item === params.get('ketersediaan')) ?? 'Semua'
   const sort = params.get('sort') ?? 'prediksi-desc'
   const size = (['10', '20', 'all'].includes(params.get('size') ?? '') ? params.get('size') : '10') as PageSize
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1)
@@ -71,7 +73,7 @@ export function PredictionPage() {
 
     <section className="panel data-section">
       <ListHeader title="Hasil prediksi" description={<>Rata-rata meleset Rp{formatDecimal(targetDateMetrics.mae)}/kg dari harga aktual (<Term name="MAE" />). <Link to="/evaluasi-model#target">Lihat evaluasinya</Link></>} active={activeFilters} count={filtered.length} page={safePage} size={size} onSize={(value) => update({ size: value, page: '1' })} filter={<FilterPopover active={activeFilters} resultCount={filtered.length} onReset={reset}>
-        <FilterSelect label="Ketersediaan" value={availability} options={['Semua', 'Tersedia', 'Tidak tersedia']} onChange={(value) => update({ ketersediaan: value === 'Semua' ? null : value }, true)} />
+        <FilterSelect label="Ketersediaan" value={availability} options={availabilityOptions} onChange={(value) => update({ ketersediaan: value === 'Semua' ? null : value }, true)} />
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField value={search} onChange={(value) => update({ q: value || null }, true)} />
       </FilterPopover>} />
