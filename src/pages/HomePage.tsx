@@ -7,7 +7,6 @@ import { ModelBars } from '../components/ModelBars'
 import { PredictionNote } from '../components/PredictionNote'
 import { Reveal } from '../components/Reveal'
 import { RicePlant } from '../components/RicePlant'
-import { terms } from '../data/terms'
 import { TrendChart } from '../components/TrendChart'
 import type { MapRegion } from '../components/RegionMap'
 import { dashboardMeta, datasetStatistics, periods, regions, workbookAudit } from '../data/dashboardData'
@@ -101,16 +100,6 @@ export function HomePage() {
         </article>
       </Reveal>
       <PredictionNote />
-    </section>
-
-    <section className="container home-section" aria-labelledby="terms-title">
-      <header className="section-heading"><div><h2 id="terms-title">Arti istilah</h2><p>Empat istilah yang paling sering muncul di website ini.</p></div><Link className="text-link" to="/tentang#istilah">Lihat semua istilah<ArrowRight size={17} aria-hidden="true" /></Link></header>
-      <Reveal className="term-cards">{([
-        ['HET', `Sekarang ${formatRupiah(views[0]!.selectedHet)}/kg`],
-        ['UMK', `Data ${workbookAudit.umk.years[0]}–${workbookAudit.umk.latestYear}`],
-        ['H+1', `Target ${formatDate(modelInfo.targetDate)}`],
-        ['RMSE', `${modelInfo.name}: ${formatDecimal(finalTest.lightgbm.rmse)} Rp/kg`],
-      ] as const).map(([term, example]) => <article key={term}><h3>{term}</h3><p>{terms[term]}</p><span>{example}</span></article>)}</Reveal>
     </section>
   </div>
 }

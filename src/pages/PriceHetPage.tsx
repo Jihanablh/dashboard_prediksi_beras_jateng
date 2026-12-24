@@ -1,6 +1,6 @@
 import { ArrowRight, Equal, Info, Search, ShieldCheck, TriangleAlert, TrendingUp } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, Cell, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartFrame } from '../components/ChartFrame'
 import { FilterSelect, PeriodSelect, SearchField } from '../components/FilterFields'
@@ -9,6 +9,7 @@ import { ListHeader } from '../components/ListHeader'
 import { MetricCard } from '../components/MetricCard'
 import { PageIntro } from '../components/PageIntro'
 import { PaginationControls } from '../components/PaginationControls'
+import { RegionLink } from '../components/RegionLink'
 import { RegionRow } from '../components/RegionRow'
 import { ScrollTable } from '../components/ScrollTable'
 import { StatusBadge } from '../components/StatusBadge'
@@ -24,7 +25,6 @@ const statusOptions: (PriceStatus | 'Semua')[] = ['Semua', 'Di atas HET', 'Sesua
 
 export function PriceHetPage() {
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
   const period = periods.includes(params.get('period') ?? '') ? params.get('period')! : periods[0]!
   const search = params.get('q') ?? ''
   const status = statusOptions.includes(params.get('status') as PriceStatus) ? params.get('status') as PriceStatus : 'Semua'
@@ -72,7 +72,7 @@ export function PriceHetPage() {
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField value={search} onChange={(value) => update({ q: value || null }, true)} />
       </FilterPopover>} />
-      {filtered.length ? <><ScrollTable label="Tabel harga dan HET" tall={size === 'all'}><table className="region-table"><thead><tr><th>Kabupaten/kota</th><th className="numeric">Harga (Rp/kg)</th><th className="numeric">Selisih <Term name="HET" /> (Rp/kg)</th><th className="wide-only">Status</th><th className="wide-only">Aksi</th></tr></thead><tbody>{paged.map((region) => <RegionRow key={region.code} name={`${region.kind} ${region.name}`} columns={5} badge={<StatusBadge status={region.status} />} action={<Link className="table-action" aria-label={`Lihat detail ${region.kind} ${region.name}`} to={`/wilayah/${region.code}?period=${period}`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Detail<ArrowRight size={15} aria-hidden="true" /></Link>} details={[
+      {filtered.length ? <><ScrollTable label="Tabel harga dan HET" tall={size === 'all'}><table className="region-table"><thead><tr><th>Kabupaten/kota</th><th className="numeric">Harga (Rp/kg)</th><th className="numeric">Selisih <Term name="HET" /> (Rp/kg)</th><th className="wide-only">Status</th><th className="wide-only">Aksi</th></tr></thead><tbody>{paged.map((region) => <RegionRow key={region.code} name={`${region.kind} ${region.name}`} columns={5} badge={<StatusBadge status={region.status} />} action={<RegionLink className="table-action" aria-label={`Lihat detail ${region.kind} ${region.name}`} to={`/wilayah/${region.code}?period=${period}`}>Detail<ArrowRight size={15} aria-hidden="true" /></RegionLink>} details={[
         { label: 'Tanggal harga', value: region.selectedActualDate ? formatDate(region.selectedActualDate) : '–' },
         { label: 'HET yang berlaku', value: `${formatRupiah(region.selectedHet)}/kg` },
         { label: 'Selisih dalam persen', value: formatSignedPercent(region.differencePercent) },

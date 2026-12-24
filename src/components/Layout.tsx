@@ -1,6 +1,6 @@
 import { BarChart3, ChevronDown, Compass, Home, Info, Menu, Moon, Route, Sparkles, Sun, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { dashboardMeta } from '../data/dashboardData'
 import { useTheme } from '../hooks/useTheme'
 import { formatDate } from '../utils/format'
@@ -13,18 +13,30 @@ const explorationItems = [
   ['/wilayah', 'Direktori Wilayah'],
 ] as const
 
+/** Posisi gulir tiap entri riwayat, dipakai saat tombol kembali peramban ditekan. */
+const scrollPositions = new Map<string, number>()
+
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [explorationOpen, setExplorationOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const restoreY = (location.state as { restoreScrollY?: number } | null)?.restoreScrollY
+  const navigationType = useNavigationType()
+  const restoreY = (location.state as { restoreScrollY?: number } | null)?.restoreScrollY ?? (navigationType === 'POP' ? scrollPositions.get(location.key) : undefined)
 
+  const targetY = useRef(0)
+  useLayoutEffect(() => { targetY.current = restoreY ?? 0 })
   useEffect(() => {
     if (window.location.hash) return
-    window.requestAnimationFrame(() => window.scrollTo({ top: typeof restoreY === 'number' ? restoreY : 0, behavior: 'auto' }))
-  }, [location.pathname, restoreY])
+    const top = targetY.current
+    window.requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }))
+  }, [location.pathname])
+  useLayoutEffect(() => {
+    const remember = () => scrollPositions.set(location.key, window.scrollY)
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [location.key])
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { setMenuOpen(false); setExplorationOpen(false) }

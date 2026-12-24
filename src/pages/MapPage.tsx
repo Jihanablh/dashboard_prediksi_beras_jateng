@@ -1,8 +1,9 @@
 import { ArrowLeft, ArrowRight, Pause, Play, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { SearchField } from '../components/FilterFields'
 import { PageIntro } from '../components/PageIntro'
+import { RegionLink } from '../components/RegionLink'
 import { RegionMap, type MapRegion } from '../components/RegionMap'
 import { StatusBadge } from '../components/StatusBadge'
 import { Term } from '../components/Term'
@@ -18,7 +19,6 @@ const yearly = timeline.map((year) => { const views = regions.map((region) => to
 
 export function MapPage() {
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
   const period = periods.includes(params.get('period') ?? '') ? params.get('period')! : periods[0]!
   const status = statuses.some(([name]) => name === params.get('status')) ? params.get('status') as PriceStatus : 'Semua'
   const [search, setSearch] = useState(params.get('q') ?? '')
@@ -83,7 +83,7 @@ export function MapPage() {
           <span>HET<b><i style={{ width: `${selected.selectedHet / Math.max(selected.selectedActual, selected.selectedHet) * 100}%` }} /></b></span>
         </div>}
         <dl><div><dt><Term name="HET" /></dt><dd>{formatRupiah(selected.selectedHet)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference)} ({formatSignedPercent(selected.differencePercent)})</dd></div><div><dt>Peringkat harga</dt><dd>{getRank(selected.selectedActual, prices) ?? '–'} tertinggi dari {prices.length}</dd></div><div><dt><Term name="UMK" /> {selected.selectedUmkYear ?? period}</dt><dd>{formatRupiah(selected.selectedUmk)}/bulan</dd></div></dl>
-        <Link className="button primary" to={`/wilayah/${selected.code}?period=${period}`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Buka detail wilayah<ArrowRight size={18} aria-hidden="true" /></Link>
+        <RegionLink className="button primary" to={`/wilayah/${selected.code}?period=${period}`}>Buka detail wilayah<ArrowRight size={18} aria-hidden="true" /></RegionLink>
       </div> : <div className="region-list">
         <p className="summary-price"><span>Rata-rata harga terakhir {period}</span><strong>{formatRupiah(average(prices))}<small>/kg</small></strong></p>
         <SearchField value={search} placeholder="Contoh: Kudus" onChange={setSearch} />

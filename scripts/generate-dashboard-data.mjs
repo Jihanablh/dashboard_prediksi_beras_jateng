@@ -96,7 +96,7 @@ const missingPriceRows = rawPriceRows.length - validPriceRows.length
 const byRegion = new Map()
 for (const record of records) { const list = byRegion.get(record.regionCode) ?? []; list.push({ date: record.date, price: record.price }); byRegion.set(record.regionCode, list) }
 const marketMap = new Map()
-for (const row of markets.slice(1)) { if (!row?.[0] || !row?.[1]) continue; const list = marketMap.get(row[0]) ?? []; list.push(row[1]); marketMap.set(row[0], list) }
+for (const row of markets.slice(1)) { if (!row?.[0] || !row?.[1]) continue; const list = marketMap.get(row[0]) ?? []; list.push(row[1].trim().replace(/[,;.]+$/, '')); marketMap.set(row[0], list) }
 
 const getUmkYear = (workbook) => {
   if (String(workbook.firstSheet[1]?.[1] ?? '').includes('Upah Minimum Kabupaten/Kota')) return Number(workbook.firstSheet[2]?.[1])
@@ -154,9 +154,6 @@ const q1 = quantile(sortedPrices, 0.25)
 const medianPrice = quantile(sortedPrices, 0.5)
 const q3 = quantile(sortedPrices, 0.75)
 const iqr = q3 - q1
-const lowerFence = q1 - 1.5 * iqr
-const upperFence = q3 + 1.5 * iqr
-const outlierRecords = records.filter((record) => record.price < lowerFence || record.price > upperFence)
 const histogramWidth = 500
 const histogramStart = Math.floor(sortedPrices[0] / histogramWidth) * histogramWidth
 const histogramBinCount = Math.floor((sortedPrices.at(-1) - histogramStart) / histogramWidth) + 1
@@ -181,7 +178,7 @@ const regionMonthly = Object.fromEntries(summaries.map((region) => {
 const possibleRegionDateCount = calendarDateCount * summaries.length
 const meanPrice = mean(sortedPrices)
 const standardDeviation = Math.sqrt(sortedPrices.reduce((sum, price) => sum + (price - meanPrice) ** 2, 0) / (sortedPrices.length - 1))
-const datasetStatistics = { validObservationCount: records.length, calendarDateCount, possibleRegionDateCount, missingRegionDateCount: possibleRegionDateCount - records.length, completenessPercent: records.length / possibleRegionDateCount * 100, min: sortedPrices[0], max: sortedPrices.at(-1), mean: meanPrice, standardDeviation, median: medianPrice, q1, q3, iqr, lowerFence, upperFence, outlierCount: outlierRecords.length, histogram, monthly, regionDistributions }
+const datasetStatistics = { validObservationCount: records.length, calendarDateCount, possibleRegionDateCount, missingRegionDateCount: possibleRegionDateCount - records.length, completenessPercent: records.length / possibleRegionDateCount * 100, min: sortedPrices[0], max: sortedPrices.at(-1), mean: meanPrice, standardDeviation, median: medianPrice, q1, q3, iqr, histogram, monthly, regionDistributions }
 
 const outputDirectory = join(root, 'src', 'data', 'generated')
 await mkdir(outputDirectory, { recursive: true })

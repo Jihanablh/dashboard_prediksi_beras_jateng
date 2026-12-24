@@ -1,6 +1,6 @@
 import { ArrowRight, CalendarClock, Search, Sparkles, TrendingDown, TrendingUp } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartFrame } from '../components/ChartFrame'
 import { FilterSelect, SearchField } from '../components/FilterFields'
@@ -10,6 +10,7 @@ import { MetricCard } from '../components/MetricCard'
 import { PageIntro } from '../components/PageIntro'
 import { PaginationControls } from '../components/PaginationControls'
 import { PredictionNote } from '../components/PredictionNote'
+import { RegionLink } from '../components/RegionLink'
 import { RegionRow } from '../components/RegionRow'
 import { ScrollTable } from '../components/ScrollTable'
 import { ShowAllButton } from '../components/ShowAllButton'
@@ -28,7 +29,6 @@ const actualByCode = new Map(targetDateResults.map((item) => [item.code, item.ac
 
 export function PredictionPage() {
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
   const [allChanges, setAllChanges] = useState(false)
   const search = params.get('q') ?? ''
   const availability = params.get('ketersediaan') ?? 'Semua'
@@ -75,7 +75,7 @@ export function PredictionPage() {
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField value={search} onChange={(value) => update({ q: value || null }, true)} />
       </FilterPopover>} />
-      {visible.length ? <><ScrollTable label="Tabel hasil prediksi" tall={size === 'all'}><table className="region-table"><thead><tr><th>Kabupaten/kota</th><th className="numeric">Prediksi <Term name="H+1" /> (Rp/kg)</th><th className="numeric">Perubahan (Rp/kg)</th><th className="wide-only">Prediksi terhadap <Term name="HET" /></th><th className="wide-only">Aksi</th></tr></thead><tbody>{visible.map((region) => { const actual = actualByCode.get(region.code); return <RegionRow key={region.code} name={regionLabel(region)} columns={5} badge={region.prediction === null ? <span className="availability-badge">Prediksi tidak tersedia</span> : <StatusBadge status={region.predictionHetStatus} />} action={<Link className="table-action" aria-label={`Lihat prediksi ${regionLabel(region)}`} to={`/wilayah/${region.code}?tab=prediksi`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Detail<ArrowRight size={15} aria-hidden="true" /></Link>} details={[
+      {visible.length ? <><ScrollTable label="Tabel hasil prediksi" tall={size === 'all'}><table className="region-table"><thead><tr><th>Kabupaten/kota</th><th className="numeric">Prediksi <Term name="H+1" /> (Rp/kg)</th><th className="numeric">Perubahan (Rp/kg)</th><th className="wide-only">Prediksi terhadap <Term name="HET" /></th><th className="wide-only">Aksi</th></tr></thead><tbody>{visible.map((region) => { const actual = actualByCode.get(region.code); return <RegionRow key={region.code} name={regionLabel(region)} columns={5} badge={region.prediction === null ? <span className="availability-badge">Prediksi tidak tersedia</span> : <StatusBadge status={region.predictionHetStatus} />} action={<RegionLink className="table-action" aria-label={`Lihat prediksi ${regionLabel(region)}`} to={`/wilayah/${region.code}?tab=prediksi`}>Detail<ArrowRight size={15} aria-hidden="true" /></RegionLink>} details={[
         { label: 'Harga terakhir', value: `${formatRupiah(region.latestActual)}/kg${region.actualDate ? ` pada ${formatShortDate(region.actualDate)}` : ''}` },
         ...(region.prediction === null ? [] : [{ label: 'Perubahan dalam persen', value: formatSignedPercent(region.percentChange) }]),
         { label: `Harga aktual ${formatShortDate(modelInfo.targetDate)}`, value: actual ? `${formatRupiah(actual)}/kg` : 'Tidak tercatat' },

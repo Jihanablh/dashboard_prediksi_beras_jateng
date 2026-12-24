@@ -88,9 +88,6 @@ export interface DatasetStatistics {
   q1: number
   q3: number
   iqr: number
-  lowerFence: number
-  upperFence: number
-  outlierCount: number
   histogram: readonly HistogramBin[]
   monthly: readonly MonthlyPriceSummary[]
   regionDistributions: readonly RegionDistribution[]

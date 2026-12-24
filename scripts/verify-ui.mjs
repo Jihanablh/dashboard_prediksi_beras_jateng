@@ -52,6 +52,7 @@ try {
         const audit = await page.evaluate((forbidden) => {
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
           let rawSvg = false
+          document.querySelectorAll('details').forEach((item) => { item.open = true })
           while (walker.nextNode()) if (walker.currentNode.textContent?.trim().toLowerCase() === 'svg') rawSvg = true
           return {
             viewport: document.documentElement.clientWidth,
@@ -59,11 +60,13 @@ try {
             h1: document.querySelectorAll('h1').length,
             oldNote: document.body.innerText.includes(forbidden),
             rawSvg,
+            sideways: [...document.querySelectorAll('.table-wrap, .detail-tabs')].filter((item) => item.scrollWidth > item.clientWidth + 1).length,
             brokenNumbers: [...document.querySelectorAll('.metric-card strong')].filter((item) => item.offsetHeight > parseFloat(getComputedStyle(item).lineHeight) * 2.5).length,
           }
         }, oldNote)
         assert(audit.page <= audit.viewport + 1, `${width}px ${colorScheme} ${route}: overflow body ${audit.page - audit.viewport}px`)
         assert(audit.h1 === 1, `${width}px ${colorScheme} ${route}: jumlah H1 ${audit.h1}`)
+        if (width <= 390) assert(audit.sideways === 0, `${width}px ${colorScheme} ${route}: ${audit.sideways} tabel atau tab harus digeser ke samping`)
         assert(audit.brokenNumbers === 0, `${width}px ${colorScheme} ${route}: ${audit.brokenNumbers} angka kartu terpotong`)
         assert(!audit.oldNote, `${width}px ${colorScheme} ${route}: catatan lama masih tampil`)
         assert(!audit.rawSvg, `${width}px ${colorScheme} ${route}: teks mentah svg tampil`)
@@ -143,6 +146,27 @@ try {
   await page.locator('.history-chart .recharts-area-curve').first().waitFor()
   await page.getByRole('button', { name: 'Kembali ke tabel prediksi' }).click()
   await page.waitForFunction(() => location.pathname === '/prediksi' && location.search === '?size=20')
+
+  await page.goto(`${baseUrl}/eksplorasi/harga-het?size=20`, { waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: /Lihat detail/ }).nth(12).scrollIntoViewIfNeeded()
+  const leftAt = await page.evaluate(() => window.scrollY)
+  await page.getByRole('link', { name: /Lihat detail/ }).nth(12).click()
+  await page.getByRole('button', { name: 'Kembali ke Harga dan HET' }).click()
+  await page.waitForTimeout(400)
+  assert(leftAt > 100 && Math.abs(await page.evaluate(() => window.scrollY) - leftAt) < 5, 'Tombol kembali tidak memulihkan posisi daftar')
+  await page.getByRole('link', { name: /Lihat detail/ }).nth(12).click()
+  await page.locator('.detail-tabs').waitFor()
+  await page.goBack()
+  await page.waitForTimeout(400)
+  assert(Math.abs(await page.evaluate(() => window.scrollY) - leftAt) < 5, 'Tombol kembali peramban tidak memulihkan posisi daftar')
+  await page.getByRole('button', { name: 'Berikutnya' }).click()
+  await page.waitForTimeout(400)
+  const listTop = await page.locator('.list-header').evaluate((element) => element.getBoundingClientRect().top)
+  assert(listTop >= 0 && listTop < 300, `Pindah halaman tidak kembali ke awal daftar (${listTop})`)
+
+  await page.goto(`${baseUrl}/eksplorasi/statistika`, { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Nilai ekstrem' }).click()
+  assert((await page.locator('tbody tr').filter({ hasText: 'Karanganyar' }).innerText()).includes('Rp25.000'), 'Nilai ekstrem Karanganyar tidak sesuai notebook')
 
   await page.goto(`${baseUrl}/evaluasi-model#target`, { waitUntil: 'networkidle' })
   assert(await page.locator('#target').evaluate((element) => Math.abs(element.getBoundingClientRect().top) < 200), 'Tautan evaluasi 12 Oktober tidak menuju bagiannya')

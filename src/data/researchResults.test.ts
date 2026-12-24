@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { regions } from './dashboardData'
+import { datasetStatistics, regions } from './dashboardData'
 import { regionMonthly } from './generated/regionMonthly'
-import { finalTest, folds, monthlyEvaluations, regionEvaluations, scenarios, targetDateMetrics, targetDateResults, tuning } from './researchResults'
+import { finalTest, folds, monthlyEvaluations, regionEvaluations, regionExtremes, scenarios, targetDateMetrics, targetDateResults, tuning } from './researchResults'
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 const codes = regions.map((region) => region.code).sort()
@@ -33,6 +33,11 @@ describe('hasil penelitian pada BAB IV', () => {
     }
     const wins = (metric: 'rmse' | 'mae' | 'mape') => monthlyEvaluations.filter((item) => item.lightgbm[metric] < item.naive[metric]).length
     expect([wins('rmse'), wins('mae'), wins('mape')]).toEqual([15, 0, 0])
+  })
+
+  it('nilai ekstrem pada notebook 5.6 sama dengan harga terendah dan tertinggi di data', () => {
+    const expected = datasetStatistics.regionDistributions.map(({ code, min, max }) => ({ code, min, max })).sort((a, b) => a.code.localeCompare(b.code))
+    expect(regionExtremes.map(({ code, min, max }) => ({ code, min, max })).sort((a, b) => a.code.localeCompare(b.code))).toEqual(expected)
   })
 
   it('prediksi 12 Oktober 2026 pada Tabel 4.11 menghasilkan metrik Tabel 4.12', () => {

@@ -60,7 +60,7 @@ Geometri lokal `public/data/maps/jateng-35.geojson` memuat 35 Polygon/MultiPolyg
 - Selisih nominal: `aktual − HET`.
 - Selisih persentase: `((aktual − HET) / HET) × 100` hanya untuk HET valid.
 - Median memakai nilai valid yang diurutkan; jumlah genap memakai rata-rata dua nilai tengah.
-- Outlier statistika memakai aturan IQR: di bawah `Q1 − 1,5 × IQR` atau di atas `Q3 + 1,5 × IQR`.
+- Nilai ekstrem mengikuti notebook 5.6, yaitu harga terendah dan tertinggi setiap wilayah (`regionExtremes`), tanpa aturan IQR.
 - Missing value tidak diimputasi menjadi nol.
 
 ## Instalasi dan pengembangan

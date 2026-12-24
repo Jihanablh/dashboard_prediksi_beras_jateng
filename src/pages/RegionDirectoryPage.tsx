@@ -1,11 +1,12 @@
 import { ArrowRight, Building2, MapPin, Search } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { FilterSelect, PeriodSelect, SearchField } from '../components/FilterFields'
 import { FilterPopover, type ActiveFilter } from '../components/FilterPopover'
 import { ListHeader } from '../components/ListHeader'
 import { PageIntro } from '../components/PageIntro'
 import { PaginationControls } from '../components/PaginationControls'
+import { RegionLink } from '../components/RegionLink'
 import { StatusBadge } from '../components/StatusBadge'
 import { dashboardMeta, periods, regions } from '../data/dashboardData'
 import type { PageSize, PriceStatus, RegionKind } from '../types/dashboard'
@@ -17,7 +18,6 @@ const sortOptions = [{ value: 'nama', label: 'Nama A–Z' }, { value: 'harga', l
 
 export function RegionDirectoryPage() {
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
   const period = periods.includes(params.get('period') ?? '') ? params.get('period')! : periods[0]!
   const search = params.get('q') ?? ''
   const kind = (['Kabupaten', 'Kota'].includes(params.get('jenis') ?? '') ? params.get('jenis') : 'Semua') as RegionKind | 'Semua'
@@ -56,7 +56,7 @@ export function RegionDirectoryPage() {
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField label="Cari kabupaten/kota" value={search} onChange={(value) => update({ q: value || null }, true)} />
       </FilterPopover>} />
-      {visible.length ? <div className="region-card-grid">{visible.map((region) => <article className="region-card" key={region.code}><header><span className="region-icon" aria-hidden="true">{region.kind === 'Kota' ? <Building2 /> : <MapPin />}</span><h3>{region.kind} {region.name}</h3></header><div className="region-price"><p><span>Harga {region.selectedActualDate && formatDate(region.selectedActualDate)}</span><strong>{formatRupiah(region.selectedActual)}<small>/kg</small></strong></p><StatusBadge status={region.status} /></div>{sort === 'umk' && <p className="region-extra">UMK {region.selectedUmkYear ?? period}<strong>{formatRupiah(region.selectedUmk)}/bulan</strong></p>}<Link className="text-link" aria-label={`Lihat detail ${region.kind} ${region.name}`} to={`/wilayah/${region.code}?period=${period}`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Lihat detail<ArrowRight size={17} aria-hidden="true" /></Link></article>)}</div> : <div className="empty-state panel"><Search /><h3>Tidak ada kabupaten/kota yang cocok dengan filter</h3><button type="button" className="button secondary" onClick={reset}>Reset filter</button></div>}
+      {visible.length ? <div className="region-card-grid">{visible.map((region) => <article className="region-card" key={region.code}><header><span className="region-icon" aria-hidden="true">{region.kind === 'Kota' ? <Building2 /> : <MapPin />}</span><h3>{region.kind} {region.name}</h3></header><div className="region-price"><p><span>Harga {region.selectedActualDate && formatDate(region.selectedActualDate)}</span><strong>{formatRupiah(region.selectedActual)}<small>/kg</small></strong></p><StatusBadge status={region.status} /></div>{sort === 'umk' && <p className="region-extra">UMK {region.selectedUmkYear ?? period}<strong>{formatRupiah(region.selectedUmk)}/bulan</strong></p>}<RegionLink className="text-link" aria-label={`Lihat detail ${region.kind} ${region.name}`} to={`/wilayah/${region.code}?period=${period}`}>Lihat detail<ArrowRight size={17} aria-hidden="true" /></RegionLink></article>)}</div> : <div className="empty-state panel"><Search /><h3>Tidak ada kabupaten/kota yang cocok dengan filter</h3><button type="button" className="button secondary" onClick={reset}>Reset filter</button></div>}
       <PaginationControls count={filtered.length} page={safePage} size={size} onPage={(value) => update({ page: String(value) })} />
     </section>
   </div>

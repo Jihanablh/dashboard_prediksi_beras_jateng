@@ -45,9 +45,6 @@ export const datasetStatistics: DatasetStatistics = {
   "q1": 10500,
   "q3": 13075,
   "iqr": 2575,
-  "lowerFence": 6637.5,
-  "upperFence": 16937.5,
-  "outlierCount": 10,
   "histogram": [
     {
       "start": 8000,
@@ -1385,7 +1382,7 @@ export const generatedRegions: readonly WorkbookRegion[] = [
     "recordCount": 1894,
     "markets": [
       "Pasar Gede Cilacap",
-      "Pasar Sidodadi,"
+      "Pasar Sidodadi"
     ],
     "yearlyActual": {
       "2021": {
