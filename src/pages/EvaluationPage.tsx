@@ -93,7 +93,7 @@ export function EvaluationPage() {
     <section className="notes-section" aria-labelledby="limits-title"><header><h2 id="limits-title">Batas pembacaan hasil</h2><p>Empat hal yang perlu diingat saat memakai angka di halaman ini.</p></header><NoteGrid items={[
       { icon: CalendarCheck, title: 'Perlu data tujuh hari', text: 'Hasil hanya berlaku saat harga tujuh hari sebelumnya tercatat lengkap.' },
       { icon: StepForward, title: 'Hanya satu hari ke depan', text: 'Model tidak memprediksi lebih jauh dan tidak dilatih ulang selama pengujian akhir.' },
-      { icon: Scale, title: 'HET terbaru belum dikenal', text: 'HET Rp13.500/kg belum pernah muncul pada data pelatihan, dan pengaruhnya tidak dievaluasi terpisah.' },
+      { icon: Scale, title: 'HET terbaru belum dikenal', text: 'HET Rp13.500/kg belum pernah muncul pada data pelatihan untuk pengujian akhir, dan pengaruhnya tidak dievaluasi terpisah.' },
       { icon: Sigma, title: 'Tanpa uji signifikansi', text: 'Penelitian tidak memakai uji statistik, jadi selisih kecil tidak dapat disebut bermakna.' },
     ]} /></section>
   </div>
