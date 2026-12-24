@@ -5,6 +5,7 @@ import { SearchField } from '../components/FilterFields'
 import { PageIntro } from '../components/PageIntro'
 import { RegionMap, type MapRegion } from '../components/RegionMap'
 import { StatusBadge } from '../components/StatusBadge'
+import { Term } from '../components/Term'
 import { dashboardMeta, periods, regions } from '../data/dashboardData'
 import type { PriceStatus } from '../types/dashboard'
 import { average, getRank, getStatusCounts, regionLabel, toRegionView } from '../utils/dashboard'
@@ -81,7 +82,7 @@ export function MapPage() {
           <span>Harga<b><i className={toneOf[selected.status]} style={{ width: `${selected.selectedActual / Math.max(selected.selectedActual, selected.selectedHet) * 100}%` }} /></b></span>
           <span>HET<b><i style={{ width: `${selected.selectedHet / Math.max(selected.selectedActual, selected.selectedHet) * 100}%` }} /></b></span>
         </div>}
-        <dl><div><dt>HET</dt><dd>{formatRupiah(selected.selectedHet)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference)} ({formatSignedPercent(selected.differencePercent)})</dd></div><div><dt>Peringkat harga</dt><dd>{getRank(selected.selectedActual, prices) ?? '–'} tertinggi dari {prices.length}</dd></div><div><dt>UMK {selected.selectedUmkYear ?? period}</dt><dd>{formatRupiah(selected.selectedUmk)}/bulan</dd></div></dl>
+        <dl><div><dt><Term name="HET" /></dt><dd>{formatRupiah(selected.selectedHet)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference)} ({formatSignedPercent(selected.differencePercent)})</dd></div><div><dt>Peringkat harga</dt><dd>{getRank(selected.selectedActual, prices) ?? '–'} tertinggi dari {prices.length}</dd></div><div><dt><Term name="UMK" /> {selected.selectedUmkYear ?? period}</dt><dd>{formatRupiah(selected.selectedUmk)}/bulan</dd></div></dl>
         <Link className="button primary" to={`/wilayah/${selected.code}?period=${period}`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Buka detail wilayah<ArrowRight size={18} aria-hidden="true" /></Link>
       </div> : <div className="region-list">
         <p className="summary-price"><span>Rata-rata harga terakhir {period}</span><strong>{formatRupiah(average(prices))}<small>/kg</small></strong></p>

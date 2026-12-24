@@ -21,7 +21,7 @@ describe('halaman prediksi H+1', () => {
     setup()
     expect(screen.getByRole('heading', { level: 1, name: 'Prediksi Harga H+1' })).toBeInTheDocument()
     expect(screen.getByText('10 wilayah tidak diprediksi')).toBeInTheDocument()
-    expect(screen.getByText('LightGBM', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'LightGBM' })).toBeInTheDocument()
     expect(screen.getByText('25 wilayah')).toBeInTheDocument()
   })
 
@@ -51,7 +51,7 @@ describe('halaman prediksi H+1', () => {
   it('membuka rincian baris tanpa menyaring tabel', async () => {
     const user = userEvent.setup()
     setup()
-    const toggle = within(screen.getByRole('table')).getAllByRole('button')[0]!
+    const toggle = within(screen.getByRole('table')).getAllByRole('button', { name: /^(Kabupaten|Kota) / })[0]!
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Harga terakhir')).toBeInTheDocument()

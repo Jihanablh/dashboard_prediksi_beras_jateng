@@ -8,7 +8,7 @@ import { NoteGrid } from '../components/NoteGrid'
 import { PageIntro } from '../components/PageIntro'
 import { ScrollTable } from '../components/ScrollTable'
 import { ShowAllButton } from '../components/ShowAllButton'
-import { TermHelp } from '../components/TermHelp'
+import { Term } from '../components/Term'
 import { dashboardMeta, regions } from '../data/dashboardData'
 import { finalTest, modelInfo, monthlyEvaluations, regionEvaluations, scenarios, targetDateMetrics, targetDateResults, tuning } from '../data/researchResults'
 import type { MetricSet } from '../types/dashboard'
@@ -18,7 +18,7 @@ import { barMotion } from '../utils/motion'
 import { formatDate, formatDecimal, formatMonth, formatNumber, formatRupiah } from '../utils/format'
 
 type Metric = keyof MetricSet
-const metrics: { id: Metric; name: string; unit: string; hint: string }[] = [
+const metrics: { id: Metric; name: 'RMSE' | 'MAE' | 'MAPE'; unit: string; hint: string }[] = [
   { id: 'rmse', name: 'RMSE', unit: 'Rp/kg', hint: 'Peka terhadap kesalahan besar' },
   { id: 'mae', name: 'MAE', unit: 'Rp/kg', hint: 'Rata-rata selisih prediksi' },
   { id: 'mape', name: 'MAPE', unit: '%', hint: 'Rata-rata kesalahan dalam persen' },
@@ -60,11 +60,11 @@ export function EvaluationPage() {
       const model = finalTest.lightgbm[item.id]
       const naive = finalTest.naive[item.id]
       const better = model < naive
-      return <article className="score-card" key={item.id}><header><h2>{item.name}</h2><small>{item.hint}</small></header><ModelBars metric={item.id} unit={item.unit} lightgbm={finalTest.lightgbm} naive={finalTest.naive} /><p>LightGBM {formatDecimal(Math.abs(model - naive) / naive * 100)}% {better ? 'lebih rendah, jadi lebih baik' : 'lebih tinggi, jadi belum lebih baik'}</p></article>
+      return <article className="score-card" key={item.id}><header><h2><Term name={item.name} /></h2><small>{item.hint}</small></header><ModelBars metric={item.id} unit={item.unit} lightgbm={finalTest.lightgbm} naive={finalTest.naive} /><p>LightGBM {formatDecimal(Math.abs(model - naive) / naive * 100)}% {better ? 'lebih rendah, jadi lebih baik' : 'lebih tinggi, jadi belum lebih baik'}</p></article>
     })}</section>
 
     <section className="panel chart-panel"><header className="panel-header"><div><h2>Kinerja dari bulan ke bulan</h2><p>{monthActive.name} LightGBM lebih rendah di {monthWins} dari {monthlyEvaluations.length} bulan. Tertinggi pada {formatMonth(worstMonth.month)}, terendah pada {formatMonth(bestMonth.month)}.</p></div><MetricToggle label="Pilih metrik bulanan" value={monthMetric} onChange={setMonthMetric} /></header>
-      <div className="chart-legend"><span><i className="prediction" />{modelInfo.name}</span><span><i className="naive-line" />{modelInfo.baseline}</span></div>
+      <div className="chart-legend"><span><i className="prediction" /><Term name="LightGBM" /></span><span><i className="naive-line" /><Term name="Naive persistence" /></span></div>
       <ChartFrame className="month-metric-chart" label={`Grafik ${monthActive.name} LightGBM dan naive persistence setiap bulan pada pengujian akhir. Nilai lengkap ada pada tabel di bawah grafik.`}><LineChart data={monthData} margin={{ top: 10, right: 16, bottom: 4, left: 4 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" tick={{ fontSize: 12 }} minTickGap={26} tickFormatter={(value: string) => formatMonth(value).replace(/^(\S{3})\S* \d\d/, '$1 ’')} /><YAxis width={48} tick={{ fontSize: 12 }} domain={[0, 'auto']} tickFormatter={(value: number) => value.toLocaleString('id-ID')} /><Tooltip labelFormatter={(value) => formatMonth(String(value))} formatter={(value, name) => [`${formatDecimal(Number(value))} ${monthActive.unit}`, name === 'lightgbm' ? modelInfo.name : modelInfo.baseline]} /><Line type="linear" dataKey="lightgbm" stroke="var(--gold)" strokeWidth={2.5} dot={{ r: 3.5, fill: 'var(--gold)', strokeWidth: 0 }} isAnimationActive={false} /><Line type="linear" dataKey="naive" stroke="var(--naive)" strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} /></LineChart></ChartFrame>
       <details className="table-details"><summary>Lihat angka lengkap {monthlyEvaluations.length} bulan</summary><ScrollTable label="Kinerja menurut bulan" tall><table><thead><tr><th>Bulan</th><th className="numeric">Observasi</th><MetricHeads /></tr></thead><tbody>{monthlyEvaluations.map((item) => <tr key={item.month}><th scope="row">{formatMonth(item.month)}</th><td className="numeric">{formatNumber(item.observations)}</td><MetricCells {...item} /></tr>)}</tbody></table></ScrollTable></details>
       <p className="chart-summary">Oktober 2026 hanya memuat tanggal 1–11. Perubahan antarbulan bersifat deskriptif dan tidak membuktikan adanya perubahan pola data.</p>
@@ -85,7 +85,7 @@ export function EvaluationPage() {
     <section className="notes-section is-plain" id="jawaban" aria-labelledby="answers-title"><header><h2 id="answers-title">Jawaban rumusan masalah</h2><p>Ringkasan hasil untuk tiga pertanyaan penelitian.</p></header>
       <ol className="answer-list">
         <li><h3>Kombinasi fitur dan pengaturan apa yang terbaik?</h3><p>Harga 1, 2, 3, 5, dan 7 hari sebelumnya beserta rata-rata tujuh hari, dengan learning rate {formatDecimal(tuning.selected.learningRate, 4)}, {tuning.selected.iterations} iterasi, dan {tuning.selected.leaves} daun. RMSE validasinya {formatDecimal(tuning.selected.rmse)} Rp/kg.</p><Link className="text-link" to="/metodologi#penyetelan">Lihat penyetelan model<ArrowRight size={17} aria-hidden="true" /></Link></li>
-        <li><h3>Apakah HET dan UMK membantu prediksi?</h3><p>Kontribusinya sangat kecil. HET menurunkan RMSE {formatDecimal(scenarios[1]!.changePercent!)}%, sedangkan UMK, sendiri maupun bersama HET, tidak memperbaikinya. Selisih ini tidak diuji secara statistik.</p><Link className="text-link" to="/metodologi#skenario">Lihat perbandingan skenario<ArrowRight size={17} aria-hidden="true" /></Link></li>
+        <li><h3>Apakah HET dan UMK membantu prediksi?</h3><p>Kontribusinya sangat kecil. <Term name="HET" /> menurunkan RMSE {formatDecimal(scenarios[1]!.changePercent!)}%, sedangkan <Term name="UMK" />, sendiri maupun bersama HET, tidak memperbaikinya. Selisih ini tidak diuji secara statistik.</p><Link className="text-link" to="/metodologi#skenario">Lihat perbandingan skenario<ArrowRight size={17} aria-hidden="true" /></Link></li>
         <li><h3>Apakah LightGBM lebih baik daripada naive persistence?</h3><p>Hanya pada RMSE, yaitu {formatDecimal(finalTest.lightgbm.rmse)} dibanding {formatDecimal(finalTest.naive.rmse)} Rp/kg. RMSE-nya lebih rendah di {winsBy(regionEvaluations, 'rmse')} dari 35 wilayah dan {winsBy(monthlyEvaluations, 'rmse')} dari {monthlyEvaluations.length} bulan. Pada MAE dan MAPE, naive persistence lebih baik.</p></li>
       </ol>
     </section>
@@ -96,7 +96,6 @@ export function EvaluationPage() {
       { icon: Scale, title: 'HET terbaru belum dikenal', text: 'HET Rp13.500/kg belum pernah muncul pada data pelatihan, dan pengaruhnya tidak dievaluasi terpisah.' },
       { icon: Sigma, title: 'Tanpa uji signifikansi', text: 'Penelitian tidak memakai uji statistik, jadi selisih kecil tidak dapat disebut bermakna.' },
     ]} /></section>
-    <TermHelp items={['RMSE', 'MAE', 'MAPE', 'LightGBM', 'Naive persistence', 'HET', 'UMK']} />
   </div>
 }
 

@@ -104,7 +104,7 @@ export function HomePage() {
     </section>
 
     <section className="container home-section" aria-labelledby="terms-title">
-      <header className="section-heading"><div><h2 id="terms-title">Arti istilah</h2><p>Empat istilah yang paling sering muncul di website ini.</p></div></header>
+      <header className="section-heading"><div><h2 id="terms-title">Arti istilah</h2><p>Empat istilah yang paling sering muncul di website ini.</p></div><Link className="text-link" to="/tentang#istilah">Lihat semua istilah<ArrowRight size={17} aria-hidden="true" /></Link></header>
       <Reveal className="term-cards">{([
         ['HET', `Sekarang ${formatRupiah(views[0]!.selectedHet)}/kg`],
         ['UMK', `Data ${workbookAudit.umk.years[0]}–${workbookAudit.umk.latestYear}`],

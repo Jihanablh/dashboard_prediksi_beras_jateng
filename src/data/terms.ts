@@ -12,3 +12,12 @@ export const terms = {
   'Rolling mean': 'Rata-rata harga selama beberapa hari sebelumnya.',
   Fold: 'Satu putaran latih dan uji pada potongan waktu yang berbeda.',
 } as const
+
+export type TermName = keyof typeof terms
+
+/** Urutan daftar istilah lengkap di halaman Tentang. */
+export const termGroups: readonly { title: string; items: readonly TermName[] }[] = [
+  { title: 'Harga dan upah', items: ['HET', 'UMK', 'H+1'] },
+  { title: 'Cara memprediksi', items: ['LightGBM', 'Naive persistence', 'Lag', 'Rolling mean', 'Fold'] },
+  { title: 'Ukuran kesalahan', items: ['RMSE', 'MAE', 'MAPE'] },
+]

@@ -1,13 +1,14 @@
 import { ArrowRight, BarChart3, CalendarCheck, Check, Database, EyeOff, GitMerge, History, Layers3, Lock, MailOpen, SlidersHorizontal, X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { HetTimeline } from '../components/HetTimeline'
 import { NoteGrid } from '../components/NoteGrid'
 import { PageIntro } from '../components/PageIntro'
 import { ScrollTable } from '../components/ScrollTable'
-import { TermHelp } from '../components/TermHelp'
+import { Term } from '../components/Term'
 import { dashboardMeta, datasetStatistics, workbookAudit } from '../data/dashboardData'
 import { featureCombinations, finalTest, folds, modelInfo, modelingStages, scenarios, tuning } from '../data/researchResults'
+import type { TermName } from '../data/terms'
 import { formatDate, formatDecimal, formatNumber, formatPercent, formatSignedNumber } from '../utils/format'
 
 const dayOf = (date: string) => Date.parse(`${date}T00:00:00Z`)
@@ -36,24 +37,24 @@ export function MethodologyPage() {
       <ul className="stage-list">{modelingStages.map((item) => <li key={item.stage}><div><strong>{item.stage}</strong><span>{item.period}</span></div><div><p><strong>{formatNumber(item.used)}</strong> dipakai dari {formatNumber(item.available)} harga</p><b aria-hidden="true"><i className="actual" style={{ width: `${item.used / item.available * 100}%` }} /></b></div></li>)}</ul>
     </section>
 
-    <section className="panel data-section"><header className="panel-header"><div><h2>HET beras medium {dashboardMeta.hetZone}</h2><p>Status harga di website memakai HET yang berlaku pada tanggal harga dicatat. Sebagai fitur model, setiap nilai baru dipakai sehari setelah mulai berlaku.</p></div></header><HetTimeline /></section>
+    <section className="panel data-section"><header className="panel-header"><div><h2><Term name="HET" /> beras medium {dashboardMeta.hetZone}</h2><p>Status harga di website memakai HET yang berlaku pada tanggal harga dicatat. Sebagai fitur model, setiap nilai baru dipakai sehari setelah mulai berlaku.</p></div></header><HetTimeline /></section>
 
     <section className="panel data-section" id="fitur"><header className="panel-header"><div><h2>Fitur dan pembanding</h2><p>Yang dilihat setiap cara untuk memprediksi harga pada hari target.</p></div><Link className="text-link" to="/evaluasi-model">Lihat hasil evaluasi<ArrowRight size={17} aria-hidden="true" /></Link></header>
       <div className="feature-compare">
-        <DayStrip title={modelInfo.name} days={[1, 2, 3, 5, 7]} mean note="Memakai harga 1, 2, 3, 5, dan 7 hari sebelumnya (lag), rata-rata tujuh hari terakhir (rolling mean), HET yang berlaku pada hari sebelumnya, dan identitas kabupaten/kota." />
-        <DayStrip title={modelInfo.baseline} days={[1]} note="Menganggap harga pada hari target sama dengan harga sehari sebelumnya. Dipakai sebagai pembanding sederhana." />
+        <DayStrip title="LightGBM" days={[1, 2, 3, 5, 7]} mean note={<>Memakai harga 1, 2, 3, 5, dan 7 hari sebelumnya (<Term name="Lag">lag</Term>), rata-rata tujuh hari terakhir (<Term name="Rolling mean">rolling mean</Term>), HET yang berlaku pada hari sebelumnya, dan identitas kabupaten/kota.</>} />
+        <DayStrip title="Naive persistence" days={[1]} note="Menganggap harga pada hari target sama dengan harga sehari sebelumnya. Dipakai sebagai pembanding sederhana." />
       </div>
       <details className="table-details combo-list"><summary>Lihat tiga kombinasi fitur teratas yang hampir setara</summary><ol>{featureCombinations.top.map((item, index) => <li key={item.code}><b>{index + 1}</b><span>{item.features}</span><strong>{formatDecimal(item.rmse, 4)}<small> Rp/kg</small></strong></li>)}</ol><p className="chart-summary">Angka di kanan adalah RMSE validasi. Seluruhnya ada {featureCombinations.evaluated} kombinasi yang dibandingkan.</p></details>
     </section>
 
-    <section className="panel data-section" id="skenario"><header className="panel-header"><div><h2>Apakah HET dan UMK membantu prediksi?</h2><p>Empat susunan fitur dibandingkan pada data yang sama. Skenario {modelInfo.scenario} dipilih karena RMSE-nya terendah, tetapi selisihnya kurang dari 1% dan tidak diuji secara statistik.</p></div></header>
-      <ScrollTable label="Perbandingan skenario fitur"><table className="narrow"><thead><tr><th>Skenario</th><th className="numeric">RMSE (Rp/kg)</th><th className="numeric">MAE (Rp/kg)</th><th className="numeric">MAPE (%)</th><th className="numeric">Penurunan RMSE dari A</th></tr></thead><tbody>{scenarios.map((item) => <tr key={item.id} className={item.id === modelInfo.scenario ? 'is-selected' : ''}><th scope="row">Skenario {item.id}{item.id === modelInfo.scenario && <span className="chosen">Dipilih</span>}<small>{item.features}</small></th><td className="numeric">{formatDecimal(item.rmse, 4)}</td><td className="numeric">{formatDecimal(item.mae, 4)}</td><td className="numeric">{formatDecimal(item.mape, 4)}</td><td className="numeric">{item.change === null ? '–' : <>{formatSignedNumber(item.change, 4)}<small>{formatSignedNumber(item.changePercent!, 4)}%</small></>}</td></tr>)}</tbody></table></ScrollTable>
+    <section className="panel data-section" id="skenario"><header className="panel-header"><div><h2>Apakah HET dan <Term name="UMK" /> membantu prediksi?</h2><p>Empat susunan fitur dibandingkan pada data yang sama. Skenario {modelInfo.scenario} dipilih karena RMSE-nya terendah, tetapi selisihnya kurang dari 1% dan tidak diuji secara statistik.</p></div></header>
+      <ScrollTable label="Perbandingan skenario fitur"><table className="narrow"><thead><tr><th>Skenario</th><th className="numeric"><Term name="RMSE" /> (Rp/kg)</th><th className="numeric"><Term name="MAE" /> (Rp/kg)</th><th className="numeric"><Term name="MAPE" /> (%)</th><th className="numeric">Penurunan RMSE dari A</th></tr></thead><tbody>{scenarios.map((item) => <tr key={item.id} className={item.id === modelInfo.scenario ? 'is-selected' : ''}><th scope="row">Skenario {item.id}{item.id === modelInfo.scenario && <span className="chosen">Dipilih</span>}<small>{item.features}</small></th><td className="numeric">{formatDecimal(item.rmse, 4)}</td><td className="numeric">{formatDecimal(item.mae, 4)}</td><td className="numeric">{formatDecimal(item.mape, 4)}</td><td className="numeric">{item.change === null ? '–' : <>{formatSignedNumber(item.change, 4)}<small>{formatSignedNumber(item.changePercent!, 4)}%</small></>}</td></tr>)}</tbody></table></ScrollTable>
       <p className="chart-summary">Nilai positif pada kolom terakhir berarti RMSE turun, nilai negatif berarti RMSE naik.</p>
     </section>
 
     <section className="panel data-section" id="penyetelan"><header className="panel-header"><div><h2>Penyetelan dan validasi</h2><p>Dari {tuning.trials} percobaan Optuna, konfigurasi terbaik ditemukan pada percobaan bernomor {tuning.bestTrial}. RMSE rata-ratanya turun dari {formatDecimal(tuning.reference.rmse)} menjadi {formatDecimal(tuning.selected.rmse)} Rp/kg pada empat periode validasi berikut.</p></div></header>
       <ol className="fold-list">{folds.map((item) => { const train = share(item.trainEnd); return <li key={item.id}>
-        <div><strong>Fold {item.id}</strong><span>RMSE <b>{formatDecimal(item.rmse, 4)}</b> Rp/kg</span></div>
+        <div><strong>{item.id === 1 ? <Term name="Fold" /> : 'Fold'} {item.id}</strong><span>RMSE <b>{formatDecimal(item.rmse, 4)}</b> Rp/kg</span></div>
         <div className="fold-track" aria-hidden="true"><i className="actual" style={{ width: `${train}%` }} /><i className="prediction" style={{ width: `${(foldEnds[item.id - 1] ?? 100) - train}%` }} /></div>
         <small>Latih sampai {formatDate(item.trainEnd)}, validasi {item.validation}</small>
       </li> })}</ol>
@@ -81,13 +82,12 @@ export function MethodologyPage() {
         <article className="is-out"><h3>Yang tidak tersedia</h3><ul>{['Prediksi baru atau harga yang diperbarui otomatis', 'Sistem prediksi operasional', 'Harga harian per wilayah, hanya ringkasannya'].map((item) => <li key={item}><X size={18} aria-hidden="true" />{item}</li>)}</ul></article>
       </div>
     </section>
-    <TermHelp items={['HET', 'UMK', 'LightGBM', 'Lag', 'Rolling mean', 'RMSE', 'MAE', 'MAPE', 'Fold']} />
   </div>
 }
 
 /** Tujuh hari sebelum target. Hari yang nilainya dipakai langsung diberi warna. */
-function DayStrip({ title, days, mean = false, note }: { title: string; days: readonly number[]; mean?: boolean; note: string }) {
-  return <article className="day-strip"><h3>{title}</h3>
+function DayStrip({ title, days, mean = false, note }: { title: TermName; days: readonly number[]; mean?: boolean; note: ReactNode }) {
+  return <article className="day-strip"><h3><Term name={title} /></h3>
     <div aria-hidden="true">{[7, 6, 5, 4, 3, 2, 1].map((day) => <span key={day} className={days.includes(day) ? 'is-used' : ''}>H−{day}</span>)}<span className="is-target">Target</span>{mean && <em>Rata-rata 7 hari</em>}</div>
     <p>{note}</p></article>
 }

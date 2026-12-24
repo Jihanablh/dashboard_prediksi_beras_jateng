@@ -6,7 +6,7 @@ type Props = {
   /** Status yang pindah ke bawah nama wilayah pada layar kecil. */
   badge: ReactNode
   action: ReactNode
-  details: readonly { label: string; value: ReactNode }[]
+  details: readonly { label: ReactNode; value: ReactNode }[]
   columns: number
   children: ReactNode
 }
@@ -22,6 +22,6 @@ export function RegionRow({ name, badge, action, details, columns, children }: P
       <td className="wide-only">{badge}</td>
       <td className="wide-only">{action}</td>
     </tr>
-    {open && <tr className="row-details" id={id}><td colSpan={columns}><dl>{details.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl><div className="narrow-only">{action}</div></td></tr>}
+    {open && <tr className="row-details" id={id}><td colSpan={columns}><dl>{details.map((item, index) => <div key={index}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl><div className="narrow-only">{action}</div></td></tr>}
   </>
 }

@@ -66,7 +66,7 @@ export function Layout() {
       <footer className="site-footer">
         <div className="container footer-grid">
           <div><BrandLogo /><p>{dashboardMeta.description}</p></div>
-          <nav aria-label="Navigasi footer"><Link to="/metodologi">Metodologi</Link><Link to="/tentang">Tentang</Link><Link to="/wilayah">Direktori Wilayah</Link></nav>
+          <nav aria-label="Navigasi footer"><Link to="/metodologi">Metodologi</Link><Link to="/tentang">Tentang</Link><Link to="/wilayah">Direktori Wilayah</Link><Link to="/tentang#istilah">Arti istilah</Link></nav>
           <div><span>Data penelitian sampai</span><strong>{formatDate(dashboardMeta.latestDataDate)}</strong><small>Website demonstrasi penelitian skripsi</small></div>
         </div>
       </footer>

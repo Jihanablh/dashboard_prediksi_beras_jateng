@@ -155,6 +155,14 @@ try {
   await page.keyboard.press('ArrowDown')
   assert((await page.locator('.heat-readout').innerText()).includes('Jan 2022'), 'Peta warna bulanan tidak mengikuti tombol panah')
 
+  await page.goto(`${baseUrl}/eksplorasi/harga-het`, { waitUntil: 'networkidle' })
+  await page.locator('.term').first().hover()
+  assert((await page.getByRole('tooltip').innerText()).includes('Harga Eceran Tertinggi'), 'Penjelasan istilah tidak muncul')
+  await page.keyboard.press('Escape')
+  assert(await page.getByRole('tooltip').count() === 0, 'Penjelasan istilah tidak tertutup dengan Escape')
+  await page.getByRole('link', { name: 'Arti istilah' }).click()
+  await page.waitForFunction(() => location.pathname === '/tentang' && document.querySelectorAll('.glossary dt').length === 11 && Math.abs(document.querySelector('#istilah').getBoundingClientRect().top) < 200)
+
   const priceResponse = await fetch(`${baseUrl}/data/prices/semarang.json`)
   assert(!priceResponse.headers.get('content-type')?.includes('json'), 'Harga harian masih dapat diunduh')
 
@@ -205,6 +213,15 @@ try {
   await page.getByRole('button', { name: 'Gunakan tema gelap' }).click()
   assert(await page.evaluate(() => document.documentElement.classList.contains('dark') && localStorage.getItem('dashboard-theme') === 'dark'), 'Tema gelap tidak tersimpan')
   await context.close()
+
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const phone = await touch.newPage()
+  await phone.goto(`${baseUrl}/metodologi`, { waitUntil: 'networkidle' })
+  await phone.locator('.day-strip p .term').first().tap()
+  await phone.waitForTimeout(300)
+  const tip = await phone.getByRole('tooltip').boundingBox()
+  assert(Boolean(tip) && tip.x >= 0 && tip.x + tip.width <= 390, 'Penjelasan istilah tidak muncul saat disentuh di HP')
+  await touch.close()
 
   // Dengan gerakan aktif: animasi harus berakhir di nilai asli dan semua bagian tampil.
   const moving = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', reducedMotion: 'no-preference' })

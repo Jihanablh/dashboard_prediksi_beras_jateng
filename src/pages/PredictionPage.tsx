@@ -14,7 +14,7 @@ import { RegionRow } from '../components/RegionRow'
 import { ScrollTable } from '../components/ScrollTable'
 import { ShowAllButton } from '../components/ShowAllButton'
 import { StatusBadge } from '../components/StatusBadge'
-import { TermHelp } from '../components/TermHelp'
+import { Term } from '../components/Term'
 import { dashboardMeta, regions } from '../data/dashboardData'
 import { modelInfo, targetDateMetrics, targetDateResults } from '../data/researchResults'
 import type { PageSize } from '../types/dashboard'
@@ -67,15 +67,15 @@ export function PredictionPage() {
   return <div className="container page-stack prediction-page">
     <PageIntro eyebrow="Hasil penelitian" title="Prediksi Harga H+1" description={`Prediksi harga beras medium untuk ${formatDate(modelInfo.targetDate)}, satu hari setelah data harga terakhir.`}><span className="period-chip">Target {formatDate(modelInfo.targetDate)}</span></PageIntro>
     <PredictionNote />
-    <section className="metric-grid four" aria-label="Ringkasan prediksi"><MetricCard icon={Sparkles} label="Prediksi tersedia" value={`${available.length} wilayah`} context={`${data.length - available.length} wilayah tidak diprediksi`} /><MetricCard icon={TrendingUp} label="Diprediksi naik" value={`${rising} wilayah`} context="Dibanding harga terakhir" tone="warning" /><MetricCard icon={TrendingDown} label="Diprediksi turun" value={`${falling} wilayah`} context="Dibanding harga terakhir" tone="success" /><MetricCard icon={CalendarClock} label="Model" value={modelInfo.name} context={`Dilatih dengan data sampai ${formatDate(dashboardMeta.latestDataDate)}`} tone="gold" /></section>
+    <section className="metric-grid four" aria-label="Ringkasan prediksi"><MetricCard icon={Sparkles} label="Prediksi tersedia" value={`${available.length} wilayah`} context={`${data.length - available.length} wilayah tidak diprediksi`} /><MetricCard icon={TrendingUp} label="Diprediksi naik" value={`${rising} wilayah`} context="Dibanding harga terakhir" tone="warning" /><MetricCard icon={TrendingDown} label="Diprediksi turun" value={`${falling} wilayah`} context="Dibanding harga terakhir" tone="success" /><MetricCard icon={CalendarClock} label="Model" value={<Term name="LightGBM" />} context={`Dilatih dengan data sampai ${formatDate(dashboardMeta.latestDataDate)}`} tone="gold" /></section>
 
     <section className="panel data-section">
-      <ListHeader title="Hasil prediksi" description={<>Rata-rata meleset Rp{formatDecimal(targetDateMetrics.mae)}/kg dari harga aktual. <Link to="/evaluasi-model#target">Lihat evaluasinya</Link></>} active={activeFilters} count={filtered.length} page={safePage} size={size} onSize={(value) => update({ size: value, page: '1' })} filter={<FilterPopover active={activeFilters} resultCount={filtered.length} onReset={reset}>
+      <ListHeader title="Hasil prediksi" description={<>Rata-rata meleset Rp{formatDecimal(targetDateMetrics.mae)}/kg dari harga aktual (<Term name="MAE" />). <Link to="/evaluasi-model#target">Lihat evaluasinya</Link></>} active={activeFilters} count={filtered.length} page={safePage} size={size} onSize={(value) => update({ size: value, page: '1' })} filter={<FilterPopover active={activeFilters} resultCount={filtered.length} onReset={reset}>
         <FilterSelect label="Ketersediaan" value={availability} options={['Semua', 'Tersedia', 'Belum tersedia']} onChange={(value) => update({ ketersediaan: value === 'Semua' ? null : value }, true)} />
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField value={search} onChange={(value) => update({ q: value || null }, true)} />
       </FilterPopover>} />
-      {visible.length ? <><ScrollTable label="Tabel hasil prediksi" tall={size === 'all'}><table className="region-table"><thead><tr><th>Kabupaten/kota</th><th className="numeric">Prediksi H+1 (Rp/kg)</th><th className="numeric">Perubahan (Rp/kg)</th><th className="wide-only">Prediksi terhadap HET</th><th className="wide-only">Aksi</th></tr></thead><tbody>{visible.map((region) => { const actual = actualByCode.get(region.code); return <RegionRow key={region.code} name={regionLabel(region)} columns={5} badge={region.prediction === null ? <span className="availability-badge">Prediksi tidak tersedia</span> : <StatusBadge status={region.predictionHetStatus} />} action={<Link className="table-action" aria-label={`Lihat prediksi ${regionLabel(region)}`} to={`/wilayah/${region.code}?tab=prediksi`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Detail<ArrowRight size={15} aria-hidden="true" /></Link>} details={[
+      {visible.length ? <><ScrollTable label="Tabel hasil prediksi" tall={size === 'all'}><table className="region-table"><thead><tr><th>Kabupaten/kota</th><th className="numeric">Prediksi <Term name="H+1" /> (Rp/kg)</th><th className="numeric">Perubahan (Rp/kg)</th><th className="wide-only">Prediksi terhadap <Term name="HET" /></th><th className="wide-only">Aksi</th></tr></thead><tbody>{visible.map((region) => { const actual = actualByCode.get(region.code); return <RegionRow key={region.code} name={regionLabel(region)} columns={5} badge={region.prediction === null ? <span className="availability-badge">Prediksi tidak tersedia</span> : <StatusBadge status={region.predictionHetStatus} />} action={<Link className="table-action" aria-label={`Lihat prediksi ${regionLabel(region)}`} to={`/wilayah/${region.code}?tab=prediksi`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Detail<ArrowRight size={15} aria-hidden="true" /></Link>} details={[
         { label: 'Harga terakhir', value: `${formatRupiah(region.latestActual)}/kg${region.actualDate ? ` pada ${formatShortDate(region.actualDate)}` : ''}` },
         ...(region.prediction === null ? [] : [{ label: 'Perubahan dalam persen', value: formatSignedPercent(region.percentChange) }]),
         { label: `Harga aktual ${formatShortDate(modelInfo.targetDate)}`, value: actual ? `${formatRupiah(actual)}/kg` : 'Tidak tercatat' },
@@ -87,6 +87,5 @@ export function PredictionPage() {
       <div className="chart-legend"><span><i className="above" />Diprediksi naik</span><span><i className="below" />Diprediksi turun</span></div>
       <ShowAllButton all={allChanges} total={available.length} onToggle={() => setAllChanges((value) => !value)} />
     </section>
-    <TermHelp items={['H+1', 'HET', 'LightGBM', 'MAE']} />
   </div>
 }
