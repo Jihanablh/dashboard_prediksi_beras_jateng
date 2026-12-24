@@ -2,6 +2,8 @@
 
 Tanggal verifikasi: 13 Desember 2026.
 
+> Laporan ini mencatat versi 13 Desember 2026. Sejak 24 Desember 2026 data, HET, evaluasi model, dan tampilan sudah diperbarui mengikuti BAB IV; keterangan terbaru ada di `README.md`.
+
 ## 1. Ringkasan hasil
 
 Website diubah menjadi platform penelitian multihalaman dengan identitas `Inteligensi Beras Jateng`. Beranda kini ringkas dan editorial; analisis HET, peta, statistika dataset, prediksi, evaluasi, metodologi, tentang, direktori, dan profil wilayah dipisahkan ke route khusus. Data harga, UMK, prediksi, kebijakan HET, dan geometri tetap dibedakan secara semantik.

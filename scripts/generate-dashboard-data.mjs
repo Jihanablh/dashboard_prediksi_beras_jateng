@@ -1,5 +1,5 @@
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises'
-import { basename, dirname, join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
 
@@ -72,7 +72,6 @@ async function readWorkbook(path) {
 const excelDateToIso = (serial) => new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000).toISOString().slice(0, 10)
 const normalizePriceCode = (value) => String(value).replace(/\D/g, '').padEnd(4, '0').slice(0, 4)
 const slugify = (label) => label.toLowerCase().replace(/^kab\.\s*/, '').replace(/^kota\s*/, '').replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const nonEmptyCount = (rows) => rows.flat().filter((value) => value !== undefined && value !== null && value !== '').length
 const quantile = (sorted, ratio) => {
   if (!sorted.length) return Number.NaN
   const position = (sorted.length - 1) * ratio
@@ -81,30 +80,13 @@ const quantile = (sorted, ratio) => {
   return sorted[lower] + (sorted[lower + 1] === undefined ? 0 : fraction * (sorted[lower + 1] - sorted[lower]))
 }
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length
-const predictionDateFromFilename = (path) => {
-  const months = { januari: '01', februari: '02', maret: '03', april: '04', mei: '05', juni: '06', juli: '07', agustus: '08', september: '09', oktober: '10', november: '11', desember: '12' }
-  const match = basename(path).toLowerCase().match(/(\d{1,2})[_ -](januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)[_ -](\d{4})/)
-  return match ? `${match[3]}-${months[match[2]]}-${match[1].padStart(2, '0')}` : null
-}
-const predictionNameToBps = new Map(Object.entries({
-  'Kab. Banjarnegara': '3304', 'Kab. Banyumas': '3302', 'Kab. Batang': '3325', 'Kab. Blora': '3316', 'Kab. Boyolali': '3309',
-  'Kab. Brebes': '3329', 'Kab. Cilacap': '3301', 'Kab. Demak': '3321', 'Kab. Grobogan': '3315', 'Kab. Jepara': '3320',
-  'Kab. Karanganyar': '3313', 'Kab. Kebumen': '3305', 'Kab. Kendal': '3324', 'Kab. Klaten': '3310', 'Kab. Kudus': '3319',
-  'Kab. Magelang': '3308', 'Kab. Pati': '3318', 'Kab. Pekalongan': '3326', 'Kab. Pemalang': '3327', 'Kab. Purbalingga': '3303',
-  'Kab. Purworejo': '3306', 'Kab. Rembang': '3317', 'Kab. Semarang': '3322', 'Kab. Sragen': '3314', 'Kab. Sukoharjo': '3311',
-  'Kab. Tegal': '3328', 'Kab. Temanggung': '3323', 'Kab. Wonogiri': '3312', 'Kab. Wonosobo': '3307', 'Kota Magelang': '3371',
-  'Kota Pekalongan': '3375', 'Kota Salatiga': '3373', 'Kota Semarang': '3374', 'Kota Surakarta': '3372', 'Kota Tegal': '3376',
-}))
-
 const workbooks = await Promise.all((await listDataFiles(dataDirectory)).map(readWorkbook))
 const priceWorkbook = workbooks.find(({ firstSheet }) => firstSheet[3]?.[0] === 'Provinsi NID' && firstSheet[3]?.[5] === 'Harga Beras Medium (Rp/kg)')
 if (!priceWorkbook) throw new Error('Workbook harga tidak ditemukan berdasarkan header isinya.')
 
 const prices = priceWorkbook.firstSheet
-const hetSheet = parseSheet(readZipEntry(priceWorkbook.buffer, 'xl/worksheets/sheet2.xml'), priceWorkbook.strings)
 const metadata = parseSheet(readZipEntry(priceWorkbook.buffer, 'xl/worksheets/sheet3.xml'), priceWorkbook.strings)
 const markets = parseSheet(readZipEntry(priceWorkbook.buffer, 'xl/worksheets/sheet4.xml'), priceWorkbook.strings)
-const hiddenCheck = parseSheet(readZipEntry(priceWorkbook.buffer, 'xl/worksheets/sheet5.xml'), priceWorkbook.strings)
 const rawPriceRows = prices.slice(4).filter((row) => Number.isFinite(row?.[0]))
 const validPriceRows = rawPriceRows.filter((row) => Number.isFinite(row?.[4]) && Number.isFinite(row?.[5]))
 const records = validPriceRows.map((row) => ({ provinceCode: String(row[0]), province: row[1], regionCode: normalizePriceCode(row[2]), region: row[3], date: excelDateToIso(row[4]), price: row[5] }))
@@ -152,30 +134,6 @@ const latestUmkCodes = new Set(umkByYear.get(latestUmkYear).keys())
 const umkUnmatchedCodes = [...latestUmkCodes].filter((code) => !priceCodes.has(code))
 const priceUnmatchedCodes = [...priceCodes].filter((code) => !latestUmkCodes.has(code))
 
-const predictionWorkbook = workbooks.find(({ firstSheet }) => firstSheet[0]?.[0] === 'kab_kota' && firstSheet[0]?.[1] === 'prediksi_harga')
-const predictionRows = predictionWorkbook?.firstSheet.slice(1).filter((row) => row?.[0]) ?? []
-const predictionByCode = new Map()
-let predictionDuplicateNames = 0
-let predictionStatusMismatches = 0
-const predictionUnmatchedNames = []
-const seenPredictionNames = new Set()
-for (const row of predictionRows) {
-  const sourceName = String(row[0]).trim()
-  if (seenPredictionNames.has(sourceName)) predictionDuplicateNames += 1
-  seenPredictionNames.add(sourceName)
-  const code = predictionNameToBps.get(sourceName)
-  if (!code) { predictionUnmatchedNames.push(sourceName); continue }
-  const value = Number.isFinite(row[1]) ? Number(row[1]) : null
-  const sourceStatus = String(row[2] ?? '').trim().toLocaleLowerCase('id-ID')
-  const expectedStatus = value === null ? 'prediksi tidak tersedia' : 'prediksi tersedia'
-  if (sourceStatus !== expectedStatus) predictionStatusMismatches += 1
-  if (predictionByCode.has(code)) throw new Error(`Kode prediksi duplikat ${code}.`)
-  predictionByCode.set(code, value)
-}
-if (predictionNameToBps.size !== 35 || new Set(predictionNameToBps.values()).size !== 35) throw new Error('Pemetaan eksplisit prediksi harus berisi 35 kode BPS unik.')
-if (predictionStatusMismatches) throw new Error(`Status prediksi tidak konsisten pada ${predictionStatusMismatches} baris.`)
-const predictionDate = predictionWorkbook ? predictionDateFromFilename(predictionWorkbook.path) : null
-
 const usedIds = new Set()
 const summaries = [...byRegion.entries()].map(([code, history]) => {
   history.sort((a, b) => a.date.localeCompare(b.date))
@@ -188,8 +146,7 @@ const summaries = [...byRegion.entries()].map(([code, history]) => {
   const latest = history.at(-1)
   const yearlyActual = Object.fromEntries(history.reduce((map, point) => { map.set(point.date.slice(0, 4), point); return map }, new Map()))
   const umkHistory = Object.fromEntries(umkYears.map((year) => [year, umkByYear.get(year)?.get(code)?.value ?? null]))
-  const prediction = predictionByCode.has(code) ? predictionByCode.get(code) : null
-  return { id, name, kind, sourceName, code, actualPrice: latest.price, actualDate: latest.date, firstDate: history[0].date, recordCount: history.length, markets: marketMap.get(sourceName) ?? [], yearlyActual, umk: umkHistory[String(latestUmkYear)] ?? null, umkYear: latestUmkYear, umkHistory, prediction, predictionDate, predictionAvailability: prediction === null ? 'Prediksi belum tersedia' : 'Prediksi tersedia', history }
+  return { id, name, kind, sourceName, code, actualPrice: latest.price, actualDate: latest.date, firstDate: history[0].date, recordCount: history.length, markets: marketMap.get(sourceName) ?? [], yearlyActual, umk: umkHistory[String(latestUmkYear)] ?? null, umkYear: latestUmkYear, umkHistory, history }
 }).sort((a, b) => `${a.kind} ${a.name}`.localeCompare(`${b.kind} ${b.name}`, 'id-ID'))
 
 const sortedPrices = records.map((record) => record.price).sort((a, b) => a - b)
@@ -200,45 +157,45 @@ const iqr = q3 - q1
 const lowerFence = q1 - 1.5 * iqr
 const upperFence = q3 + 1.5 * iqr
 const outlierRecords = records.filter((record) => record.price < lowerFence || record.price > upperFence)
-const histogramBinCount = 12
-const histogramWidth = Math.max(1, (sortedPrices.at(-1) - sortedPrices[0]) / histogramBinCount)
-const histogram = Array.from({ length: histogramBinCount }, (_, index) => ({ start: sortedPrices[0] + index * histogramWidth, end: index === histogramBinCount - 1 ? sortedPrices.at(-1) : sortedPrices[0] + (index + 1) * histogramWidth, count: 0 }))
-for (const price of sortedPrices) histogram[Math.min(histogramBinCount - 1, Math.floor((price - sortedPrices[0]) / histogramWidth))].count += 1
+const histogramWidth = 500
+const histogramStart = Math.floor(sortedPrices[0] / histogramWidth) * histogramWidth
+const histogramBinCount = Math.floor((sortedPrices.at(-1) - histogramStart) / histogramWidth) + 1
+const histogram = Array.from({ length: histogramBinCount }, (_, index) => ({ start: histogramStart + index * histogramWidth, end: histogramStart + (index + 1) * histogramWidth, count: 0 }))
+for (const price of sortedPrices) histogram[Math.floor((price - histogramStart) / histogramWidth)].count += 1
+// Hanya ringkasan bulanan yang dipublikasikan. Harga harian tidak pernah ditulis ke berkas keluaran.
 const monthlyMap = new Map()
 for (const record of records) { const month = record.date.slice(0, 7); const values = monthlyMap.get(month) ?? []; values.push(record.price); monthlyMap.set(month, values) }
 const monthly = [...monthlyMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, values]) => { const sorted = [...values].sort((a, b) => a - b); return { month, mean: mean(values), median: quantile(sorted, 0.5), count: values.length } })
+const periodStart = records.reduce((earliest, record) => record.date < earliest ? record.date : earliest, records[0].date)
+const periodEnd = records.reduce((latest, record) => record.date > latest ? record.date : latest, records[0].date)
+const calendarDateCount = (Date.parse(periodEnd) - Date.parse(periodStart)) / 86_400_000 + 1
 const regionDistributions = summaries.map((region) => {
-  const values = [...region.history.map((point) => point.price)].sort((a, b) => a - b)
-  return { code: region.code, label: `${region.kind} ${region.name}`, min: values[0], q1: quantile(values, 0.25), median: quantile(values, 0.5), q3: quantile(values, 0.75), max: values.at(-1), count: values.length }
+  const values = region.history.map((point) => point.price).sort((a, b) => a - b)
+  return { code: region.code, label: `${region.kind} ${region.name}`, min: values[0], q1: quantile(values, 0.25), median: quantile(values, 0.5), q3: quantile(values, 0.75), max: values.at(-1), count: values.length, missing: calendarDateCount - values.length, completenessPercent: values.length / calendarDateCount * 100 }
 })
-const outlierExamples = [...outlierRecords].sort((a, b) => Math.abs(b.price - medianPrice) - Math.abs(a.price - medianPrice)).slice(0, 20).map((record) => ({ code: record.regionCode, label: summaries.find((region) => region.code === record.regionCode)?.kind + ' ' + summaries.find((region) => region.code === record.regionCode)?.name, date: record.date, price: record.price, direction: record.price < lowerFence ? 'Rendah' : 'Tinggi' }))
-const possibleRegionDateCount = new Set(records.map((record) => record.date)).size * summaries.length
-const datasetStatistics = { rawObservationCount: rawPriceRows.length, validObservationCount: records.length, uniqueDateCount: new Set(records.map((record) => record.date)).size, possibleRegionDateCount, missingRegionDateCount: possibleRegionDateCount - records.length, completenessPercent: records.length / possibleRegionDateCount * 100, min: sortedPrices[0], max: sortedPrices.at(-1), mean: mean(sortedPrices), median: medianPrice, q1, q3, iqr, lowerFence, upperFence, outlierCount: outlierRecords.length, histogram, monthly, regionDistributions, outlierExamples }
+const regionMonthly = Object.fromEntries(summaries.map((region) => {
+  const months = new Map()
+  for (const point of region.history) { const month = point.date.slice(0, 7); months.set(month, [...(months.get(month) ?? []), point.price]) }
+  return [region.code, [...months.entries()].map(([month, values]) => [month, Math.round(mean(values)), values.length])]
+}))
+const possibleRegionDateCount = calendarDateCount * summaries.length
+const meanPrice = mean(sortedPrices)
+const standardDeviation = Math.sqrt(sortedPrices.reduce((sum, price) => sum + (price - meanPrice) ** 2, 0) / (sortedPrices.length - 1))
+const datasetStatistics = { validObservationCount: records.length, calendarDateCount, possibleRegionDateCount, missingRegionDateCount: possibleRegionDateCount - records.length, completenessPercent: records.length / possibleRegionDateCount * 100, min: sortedPrices[0], max: sortedPrices.at(-1), mean: meanPrice, standardDeviation, median: medianPrice, q1, q3, iqr, lowerFence, upperFence, outlierCount: outlierRecords.length, histogram, monthly, regionDistributions }
 
 const outputDirectory = join(root, 'src', 'data', 'generated')
 await mkdir(outputDirectory, { recursive: true })
-await mkdir(join(root, 'public', 'data', 'prices'), { recursive: true })
 const publicSummaries = summaries.map(({ history: _history, ...summary }) => summary)
-const sourceNote = prices.at(-1)?.[0] ?? 'Sumber: Panel Harga Pangan'
 const metadataDefinition = metadata.flat().find((value) => typeof value === 'string' && value.startsWith('Harga rata-rata penjualan beras medium')) ?? ''
-const otherWorkbookAudits = workbooks.filter((workbook) => workbook !== priceWorkbook && !umkWorkbooks.includes(workbook) && workbook !== predictionWorkbook).map((workbook) => ({ file: relative(root, workbook.path).replaceAll('\\', '/'), sheet: 'Sheet1', rowCount: workbook.firstSheet.filter(Boolean).length, nonEmptyCellCount: nonEmptyCount(workbook.firstSheet), classification: 'tidak digunakan' }))
 const audit = {
-  sourceFile: relative(root, priceWorkbook.path).replaceAll('\\', '/'),
-  sheets: [{ name: 'Rekap Harga', range: 'A1:F66467', used: true }, { name: 'HET Beras', range: 'A1:A1000', used: false }, { name: 'Metadata', range: 'A1:BD1000', used: true }, { name: 'Daftar Pasar Pantauan', range: 'A1:B1000', used: true }, { name: 'Cek Kab-Kota', range: 'A1:A1000', used: false, hidden: true }],
-  recordCount: records.length, regionCount: summaries.length, dateCount: new Set(records.map((record) => record.date)).size,
-  periodStart: records.reduce((earliest, record) => record.date < earliest ? record.date : earliest, records[0].date), periodEnd: records.reduce((latest, record) => record.date > latest ? record.date : latest, records[0].date),
-  missingPriceCount: missingPriceRows, duplicatePriceKeyCount: priceDuplicateKeys, sourceNote, definition: metadataDefinition,
-  umk: { sourceName: 'Badan Pusat Statistik Provinsi Jawa Tengah', years: umkYears, latestYear: latestUmkYear, audits: umkAudits, matchedRegionCount: summaries.filter((region) => region.umk !== null).length, unmatchedUmkCodes: umkUnmatchedCodes, unmatchedPriceCodes: priceUnmatchedCodes },
-  prediction: { file: predictionWorkbook ? relative(root, predictionWorkbook.path).replaceAll('\\', '/') : null, sheet: predictionWorkbook ? 'Sheet1' : null, targetDate: predictionDate, rowCount: predictionRows.length, availableCount: [...predictionByCode.values()].filter((value) => value !== null).length, missingCount: [...predictionByCode.values()].filter((value) => value === null).length, duplicateNameCount: predictionDuplicateNames, statusMismatchCount: predictionStatusMismatches, unmatchedNames: predictionUnmatchedNames, joinMethod: 'File prediksi tidak memiliki kode. Nama sumber dipetakan melalui tabel eksplisit 35 nama ke 35 kode BPS unik; join aplikasi selanjutnya memakai kode BPS.', modelName: null },
-  modelEvaluation: { available: false, files: [], reason: 'Tidak ditemukan file metrik, konfigurasi model, fold, skenario, atau evaluasi per wilayah di folder data.' },
-  otherFiles: otherWorkbookAudits,
+  recordCount: records.length, regionCount: summaries.length, periodStart, periodEnd,
+  missingPriceCount: missingPriceRows, duplicatePriceKeyCount: priceDuplicateKeys, definition: metadataDefinition,
+  umk: { sourceName: 'Badan Pusat Statistik Provinsi Jawa Tengah', years: umkYears, latestYear: latestUmkYear, matchedRegionCount: summaries.filter((region) => region.umk !== null).length, regionYearCount: umkAudits.reduce((sum, item) => sum + item.rowCount, 0), blankValueCount: umkAudits.reduce((sum, item) => sum + item.blankValueCount, 0), malformedRowCount: umkAudits.reduce((sum, item) => sum + item.malformedRowCount, 0), unmatchedUmkCodes: umkUnmatchedCodes, unmatchedPriceCodes: priceUnmatchedCodes },
 }
-const generated = `/* Generated by scripts/generate-dashboard-data.mjs. Do not edit manually. */\nimport type { DatasetStatistics, RegionData, WorkbookAudit } from '../../types/dashboard'\n\ntype WorkbookRegion = Omit<RegionData, 'het'>\n\nexport const workbookAudit: WorkbookAudit = ${JSON.stringify(audit, null, 2)}\n\nexport const datasetStatistics: DatasetStatistics = ${JSON.stringify(datasetStatistics, null, 2)}\n\nexport const generatedRegions: readonly WorkbookRegion[] = ${JSON.stringify(publicSummaries, null, 2)}\n`
+const generated = `/* Generated by scripts/generate-dashboard-data.mjs. Do not edit manually. */\nimport type { DatasetStatistics, RegionData, WorkbookAudit } from '../../types/dashboard'\n\ntype WorkbookRegion = Omit<RegionData, 'prediction'>\n\nexport const workbookAudit: WorkbookAudit = ${JSON.stringify(audit, null, 2)}\n\nexport const datasetStatistics: DatasetStatistics = ${JSON.stringify(datasetStatistics, null, 2)}\n\nexport const generatedRegions: readonly WorkbookRegion[] = ${JSON.stringify(publicSummaries, null, 2)}\n`
 await writeFile(join(outputDirectory, 'workbookData.ts'), generated, 'utf8')
-for (const summary of summaries) await writeFile(join(root, 'public', 'data', 'prices', `${summary.id}.json`), `${JSON.stringify({ id: summary.id, history: summary.history })}\n`, 'utf8')
-
+const monthlyRows = Object.entries(regionMonthly).map(([code, rows]) => `  ${JSON.stringify(code)}: ${JSON.stringify(rows)},`).join('\n')
+await writeFile(join(outputDirectory, 'regionMonthly.ts'), `/* Generated by scripts/generate-dashboard-data.mjs. Do not edit manually. */\n/* Isi tiap baris: [bulan, rata-rata harga (Rp/kg), jumlah hari yang tercatat]. */\nexport const regionMonthly: Readonly<Record<string, readonly (readonly [string, number, number])[]>> = {\n${monthlyRows}\n}\n`, 'utf8')
 if (summaries.length !== 35 || audit.umk.matchedRegionCount !== 35 || umkUnmatchedCodes.length || priceUnmatchedCodes.length) console.warn(`Mapping incomplete: harga=${summaries.length}, UMK=${audit.umk.matchedRegionCount}, unmatched UMK=${umkUnmatchedCodes.join(',') || '-'}, unmatched harga=${priceUnmatchedCodes.join(',') || '-'}.`)
-console.log(`Generated ${summaries.length} region summaries and ${records.length} price observations from ${audit.sourceFile}.`)
+console.log(`Generated ${summaries.length} region summaries and ${records.length} price observations from ${relative(root, priceWorkbook.path)}.`)
 console.log(`Mapped UMK ${umkYears.join(', ')}: ${audit.umk.matchedRegionCount}/35 regions for ${latestUmkYear}; blanks=${umkAudits.reduce((sum, item) => sum + item.blankValueCount, 0)}; duplicates=0; mismatches=${umkUnmatchedCodes.length + priceUnmatchedCodes.length}.`)
-console.log(`Mapped predictions: ${audit.prediction.availableCount}/${audit.prediction.rowCount}; missing=${audit.prediction.missingCount}; duplicates=${audit.prediction.duplicateNameCount}; mismatches=${audit.prediction.unmatchedNames.length}.`)
-console.log(`Workbook support sheets: HET ${nonEmptyCount(hetSheet)} values; hidden check ${nonEmptyCount(hiddenCheck)} values; other files audited=${otherWorkbookAudits.length}.`)

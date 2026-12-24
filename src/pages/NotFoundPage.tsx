@@ -9,10 +9,10 @@ export function NotFoundPage() {
   return <div className="container page-stack">
     <section className="not-found panel">
       <SearchX size={44} aria-hidden="true" />
-      <span className="eyebrow">404 · HALAMAN TIDAK DITEMUKAN</span>
+      
       <h1>Halaman yang Anda cari tidak tersedia</h1>
-      <p>Periksa kembali alamat atau kembali ke beranda untuk melanjutkan eksplorasi data penelitian.</p>
-      <Link className="button primary" to="/"><ArrowLeft size={18} />Kembali ke beranda</Link>
+      <p>Periksa kembali alamat atau kembali ke beranda untuk melanjutkan.</p>
+      <Link className="button primary" to="/"><ArrowLeft size={18} aria-hidden="true" />Kembali ke beranda</Link>
     </section>
   </div>
 }

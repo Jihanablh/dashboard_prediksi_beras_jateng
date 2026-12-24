@@ -22,6 +22,7 @@ export function Layout() {
   const restoreY = (location.state as { restoreScrollY?: number } | null)?.restoreScrollY
 
   useEffect(() => {
+    if (window.location.hash) return
     window.requestAnimationFrame(() => window.scrollTo({ top: typeof restoreY === 'number' ? restoreY : 0, behavior: 'auto' }))
   }, [location.pathname, restoreY])
   useEffect(() => {
@@ -43,7 +44,7 @@ export function Layout() {
           <nav id="navigasi-utama" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) { setMenuOpen(false); setExplorationOpen(false) } }}>
             <NavLink to="/" end>Beranda</NavLink>
             <div className={`nav-dropdown ${explorationOpen ? 'is-open' : ''}`} ref={dropdownRef}>
-              <button type="button" className={location.pathname.startsWith('/eksplorasi') || location.pathname === '/wilayah' ? 'active' : ''} aria-expanded={explorationOpen} aria-controls="menu-eksplorasi" onClick={() => setExplorationOpen((value) => !value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setExplorationOpen(true); window.requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>('#menu-eksplorasi a')?.focus()) } }}>
+              <button type="button" className={location.pathname.startsWith('/eksplorasi') || location.pathname.startsWith('/wilayah') ? 'active' : ''} aria-expanded={explorationOpen} aria-controls="menu-eksplorasi" onClick={() => setExplorationOpen((value) => !value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setExplorationOpen(true); window.requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>('#menu-eksplorasi a')?.focus()) } }}>
                 Eksplorasi Data <ChevronDown size={16} aria-hidden="true" />
               </button>
               <div id="menu-eksplorasi" className="dropdown-panel">
@@ -66,7 +67,7 @@ export function Layout() {
         <div className="container footer-grid">
           <div><BrandLogo /><p>{dashboardMeta.description}</p></div>
           <nav aria-label="Navigasi footer"><Link to="/metodologi">Metodologi</Link><Link to="/tentang">Tentang</Link><Link to="/wilayah">Direktori Wilayah</Link></nav>
-          <div><span>Cutoff data penelitian</span><strong>{formatDate(dashboardMeta.latestWorkbookDate)}</strong><small>Prototipe penelitian akademik · 2026</small></div>
+          <div><span>Data penelitian sampai</span><strong>{formatDate(dashboardMeta.latestDataDate)}</strong><small>Website demonstrasi penelitian skripsi</small></div>
         </div>
       </footer>
     </div>

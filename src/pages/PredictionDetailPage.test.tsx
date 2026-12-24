@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -19,26 +19,32 @@ const renderDetail = (entry: string | { pathname: string; search?: string; state
 describe('halaman detail wilayah', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); sessionStorage.clear() })
 
-  it('direct load menampilkan breadcrumb, lima tab, dan data wilayah yang tepat', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [{ date: '2026-10-11', price: 13_000 }] }) }))
+  it('direct load menampilkan breadcrumb, lima tab, dan data wilayah yang tepat', () => {
     renderDetail('/wilayah/3304?period=2026')
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Beranda/Direktori Wilayah/Kabupaten Banjarnegara')
     expect(screen.getByRole('heading', { level: 1, name: 'Kabupaten Banjarnegara' })).toBeInTheDocument()
     expect(screen.getAllByRole('tab')).toHaveLength(5)
-    expect(screen.getByText('KODE BPS 3304 · PROFIL ANALISIS WILAYAH')).toBeInTheDocument()
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/data/prices/banjarnegara.json', expect.any(Object)))
+    expect(screen.getByText('Profil wilayah · kode BPS 3304')).toBeInTheDocument()
   })
 
   it('membedakan prediksi tersedia dan tidak tersedia berdasarkan file sumber', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [] }) }))
     const user = userEvent.setup()
     const missing = renderDetail('/wilayah/3304')
     await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
-    expect(screen.getByRole('heading', { name: 'Prediksi belum tersedia' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Prediksi tidak tersedia' })).toBeInTheDocument()
     missing.unmount()
     renderDetail('/wilayah/3312')
     await user.click(screen.getByRole('tab', { name: 'Prediksi' }))
-    expect(screen.getByText('Hasil penelitian, bukan kepastian')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Rp14.465/kg' })).toBeInTheDocument()
+  })
+
+  it('menampilkan evaluasi wilayah dan mengganti periode', async () => {
+    const user = userEvent.setup()
+    renderDetail('/wilayah/3373')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Periode' }), '2022')
+    expect(screen.getByText('Harga terakhir periode 2022', { exact: false })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Evaluasi model' }))
+    expect(screen.getByText(/308,56/)).toBeInTheDocument()
   })
 
   it('kode tidak valid menampilkan 404 dan tautan kembali yang benar', () => {
@@ -48,7 +54,6 @@ describe('halaman detail wilayah', () => {
   })
 
   it('kembali ke direktori memulihkan query dan posisi scroll', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [] }) }))
     const user = userEvent.setup()
     renderDetail({ pathname: '/wilayah/3304', state: { returnTo: '/wilayah?q=semarang&jenis=Kota&size=20&page=2', scrollY: 420 } })
     await user.click(screen.getByRole('button', { name: 'Kembali ke daftar wilayah' }))
@@ -56,11 +61,10 @@ describe('halaman detail wilayah', () => {
   })
 
   it('35 kode BPS membuka nama wilayah yang sesuai', () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ history: [] }) }))
     for (const region of regions) {
       const view = renderDetail(`/wilayah/${region.code}`)
       expect(screen.getByRole('heading', { level: 1, name: `${region.kind} ${region.name}` })).toBeInTheDocument()
-      expect(screen.getByText(new RegExp(`KODE BPS ${region.code}`))).toBeInTheDocument()
+      expect(screen.getByText(new RegExp(`kode BPS ${region.code}`))).toBeInTheDocument()
       view.unmount()
     }
     expect(new Set(regions.map((region) => region.code)).size).toBe(35)

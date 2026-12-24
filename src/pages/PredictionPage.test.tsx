@@ -9,7 +9,7 @@ vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Bar: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  Cell: () => null, CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null,
+  Cell: () => null, CartesianGrid: () => null, ReferenceLine: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null,
 }))
 
 const setup = (entry = '/prediksi') => render(<MemoryRouter initialEntries={[entry]}><PredictionPage /></MemoryRouter>)
@@ -20,8 +20,8 @@ describe('halaman prediksi H+1', () => {
   it('menampilkan konteks file sumber dan tidak mengarang nilai yang kosong', () => {
     setup()
     expect(screen.getByRole('heading', { level: 1, name: 'Prediksi Harga H+1' })).toBeInTheDocument()
-    expect(screen.getByText(/25 tersedia/)).toHaveTextContent('25 tersedia · 10 belum tersedia')
-    expect(screen.getByText('Belum tersedia pada file')).toBeInTheDocument()
+    expect(screen.getByText('10 wilayah tidak diprediksi')).toBeInTheDocument()
+    expect(screen.getByText('LightGBM', { selector: 'strong' })).toBeInTheDocument()
     expect(screen.getByText('25 wilayah')).toBeInTheDocument()
   })
 
@@ -37,10 +37,10 @@ describe('halaman prediksi H+1', () => {
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(36)
     await user.type(screen.getByRole('searchbox'), 'Banjarnegara')
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
-    expect(screen.getAllByText('Prediksi belum tersedia').length).toBeGreaterThan(0)
+    expect(screen.getByText('Prediksi tidak tersedia')).toBeInTheDocument()
     await user.clear(screen.getByRole('searchbox'))
     await user.selectOptions(screen.getByLabelText('Ketersediaan'), 'Tersedia')
-    expect(screen.getByText(/25 wilayah sesuai filter/)).toBeInTheDocument()
+    expect(screen.getByText(/25 dari 35 wilayah sesuai filter/)).toBeInTheDocument()
   })
 
   it('aksi baris hanya membuka prediksi wilayah dan tidak memiliki Bandingkan', () => {

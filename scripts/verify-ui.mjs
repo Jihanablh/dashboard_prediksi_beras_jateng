@@ -34,7 +34,7 @@ if (modulePath) {
 const faviconResponse = await fetch(`${baseUrl}/favicon.svg`)
 assert(faviconResponse.ok && /svg/.test(faviconResponse.headers.get('content-type') ?? ''), 'Favicon SVG gagal atau MIME salah')
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
   for (const width of widths) {
     for (const colorScheme of schemes) {
@@ -101,6 +101,27 @@ try {
   assert(new URL(page.url()).pathname === pathBefore, 'Klik/Enter peta menavigasi tanpa tombol eksplisit')
   assert(await page.getByRole('link', { name: /Buka detail wilayah/ }).isVisible(), 'Panel peta tidak menyediakan tombol detail eksplisit')
 
+  await page.goto(`${baseUrl}/eksplorasi/peta?wilayah=3312&status=Di+atas+HET`, { waitUntil: 'networkidle' })
+  await page.locator('.map-selection').waitFor()
+  assert(await page.locator('[data-bps-code].is-dimmed').count() === 29, 'Filter peta tidak meredupkan 29 wilayah')
+  await page.getByRole('button', { name: 'Reset filter' }).click()
+  await page.waitForFunction(() => location.search === '')
+  assert(await page.locator('.map-selection').count() === 0, 'Reset peta tidak menghapus pilihan wilayah')
+
+  await page.goto(`${baseUrl}/prediksi?size=20`, { waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: /Lihat prediksi/ }).nth(3).click()
+  await page.getByRole('combobox', { name: 'Periode' }).selectOption('2022')
+  await page.getByRole('tab', { name: 'Tren harga' }).click()
+  await page.locator('.history-chart .recharts-line-curve').first().waitFor()
+  await page.getByRole('button', { name: 'Kembali ke tabel prediksi' }).click()
+  await page.waitForFunction(() => location.pathname === '/prediksi' && location.search === '?size=20')
+
+  await page.goto(`${baseUrl}/evaluasi-model#target`, { waitUntil: 'networkidle' })
+  assert(await page.locator('#target').evaluate((element) => Math.abs(element.getBoundingClientRect().top) < 200), 'Tautan evaluasi 12 Oktober tidak menuju bagiannya')
+
+  const priceResponse = await fetch(`${baseUrl}/data/prices/semarang.json`)
+  assert(!priceResponse.headers.get('content-type')?.includes('json'), 'Harga harian masih dapat diunduh')
+
   await page.goto(`${baseUrl}/eksplorasi/harga-het?size=10`, { waitUntil: 'networkidle' })
   assert(await page.locator('tbody tr').count() === 10, 'Tabel HET default bukan 10 baris')
   await page.getByRole('combobox', { name: 'Tampilkan' }).selectOption('20')
@@ -121,7 +142,7 @@ try {
 
   await page.goto(`${baseUrl}/prediksi?ketersediaan=Belum+tersedia&size=all`, { waitUntil: 'networkidle' })
   assert(await page.locator('tbody tr').count() === 10, 'Jumlah prediksi belum tersedia bukan 10')
-  assert(await page.getByText('Prediksi belum tersedia').count() >= 10, 'Status prediksi kosong tidak ditampilkan')
+  assert(await page.getByText('Prediksi tidak tersedia').count() >= 10, 'Status prediksi kosong tidak ditampilkan')
 
   for (const feature of geometry.features) {
     const response = await page.goto(`${baseUrl}/wilayah/${feature.properties.bpsCode}`, { waitUntil: 'domcontentloaded' })

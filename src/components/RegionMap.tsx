@@ -12,6 +12,8 @@ export type MapRegion = {
   kind: string
   name: string
   status: PriceStatus
+  /** Diredupkan karena tidak cocok dengan filter; statusnya tetap benar. */
+  dimmed?: boolean
   price?: number | null
   het?: number | null
   difference?: number | null
@@ -58,7 +60,7 @@ type Props = {
   priceLabel?: string
 }
 
-export function RegionMap({ regions, selectedCode, onSelect, compact = false, interactive = true, title = 'Peta 35 kabupaten/kota Jawa Tengah', priceLabel = 'Harga aktual' }: Props) {
+export function RegionMap({ regions, selectedCode, onSelect, compact = false, interactive = true, title = 'Peta 35 kabupaten/kota Jawa Tengah', priceLabel = 'Harga' }: Props) {
   const [geometry, setGeometry] = useState<RegionFeatureCollection | null>(null)
   const [error, setError] = useState(false)
   const [active, setActive] = useState<{ code: string; x: number; y: number } | null>(null)
@@ -116,6 +118,7 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
   }
   const selected = active ? byCode.get(active.code) : selectedCode ? byCode.get(selectedCode) : undefined
   const paths = projectionData?.paths ?? []
+  const selectedPath = paths.find((item) => item.feature.properties.bpsCode === selectedCode)?.path
 
   if (error) return <div className="map-state" role="alert"><AlertCircle size={28} /><strong>Peta belum dapat dimuat</strong><span>Data wilayah tetap tersedia melalui direktori dan tabel.</span><button className="button secondary" type="button" onClick={() => window.location.reload()}>Coba lagi</button></div>
   if (!geometry || !projectionData) return <div className="map-skeleton" role="status"><span>Memuat geometri 35 wilayah…</span></div>
@@ -129,7 +132,7 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
     const fill = status === 'Data tidak tersedia' ? 'url(#map-unavailable)' : colors[status]
     const price = region?.price ?? region?.selectedActual ?? null
     const label = region ? `${region.kind} ${region.name}: ${status}, ${priceLabel.toLowerCase()} ${formatRupiah(price)}` : feature.properties.name
-    return <path key={`${code}-${inset ? 'inset' : 'main'}`} d={path} data-bps-code={inset ? undefined : code} data-inset-code={inset ? code : undefined} className={`${isSelected ? 'is-selected' : ''} ${isActive ? 'is-active' : ''}`} fill={fill} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : -1} aria-label={label} onMouseEnter={(event) => show(event, code)} onMouseMove={(event) => show(event, code)} onMouseLeave={() => setActive(null)} onFocus={(event) => show(event, code)} onBlur={() => setActive(null)} onClick={() => select(code)} onKeyDown={(event) => keySelect(event, code)} />
+    return <path key={`${code}-${inset ? 'inset' : 'main'}`} d={path} data-bps-code={inset ? undefined : code} data-inset-code={inset ? code : undefined} className={`${isSelected ? 'is-selected' : ''} ${isActive ? 'is-active' : ''} ${region?.dimmed ? 'is-dimmed' : ''}`} fill={fill} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : -1} aria-label={label} aria-pressed={interactive ? isSelected : undefined} onMouseEnter={(event) => show(event, code)} onMouseMove={(event) => show(event, code)} onMouseLeave={() => setActive(null)} onFocus={(event) => show(event, code)} onBlur={() => setActive(null)} onClick={() => select(code)} onKeyDown={(event) => keySelect(event, code)} />
   }
 
   return <div className={`region-map ${compact ? 'compact' : ''}`}>
@@ -138,10 +141,10 @@ export function RegionMap({ regions, selectedCode, onSelect, compact = false, in
       <desc id={`map-desc-${compact ? 'compact' : 'full'}`}>Peta vektor 35 kabupaten/kota. Warna, pola, label, dan panel ringkasan menjelaskan status terhadap HET.</desc>
       <defs><pattern id="map-unavailable" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="var(--unavailable)" /><line x1="0" y1="0" x2="0" y2="12" stroke="var(--map-pattern)" strokeWidth="4" /></pattern></defs>
       <g className="map-features">{paths.map(({ feature, path }) => renderPath(feature, path))}</g>
-      {projectionData.islands.length > 0 && <g className="map-inset" transform={`translate(${width - 150} 28)`}><rect x="-12" y="-18" width="142" height="126" rx="8" /><text x="0" y="-3">Karimunjawa</text>{projectionData.islands.map(({ feature, path }) => renderPath(feature, path, true))}</g>}
+      {selectedPath && <path className="map-selection" d={selectedPath} aria-hidden="true" />}
+      {projectionData.islands.length > 0 && <g className="map-inset" transform="translate(26 34)"><rect x="-12" y="-18" width="142" height="126" rx="8" /><text x="0" y="-3">Karimunjawa</text>{projectionData.islands.map(({ feature, path }) => renderPath(feature, path, true))}</g>}
     </svg>
-    {!compact && <button type="button" className="button ghost map-reset" onClick={() => { setActive(null); if (selectedCode) onSelect?.('') }}><RotateCcw size={17} />Reset sorotan</button>}
-    {!compact && <div className="map-legend" aria-label="Legenda status peta">{Object.entries(colors).map(([status, color]) => <span key={status}><i className={status === 'Data tidak tersedia' ? 'pattern' : ''} style={{ background: status === 'Data tidak tersedia' ? undefined : color }} />{status}</span>)}</div>}
+    {!compact && <div className="map-legend" aria-label="Legenda status peta">{Object.entries(colors).filter(([status]) => status !== 'Data tidak tersedia' || regions.some((region) => region.status === status)).map(([status, color]) => <span key={status}><i className={status === 'Data tidak tersedia' ? 'pattern' : ''} style={{ background: status === 'Data tidak tersedia' ? undefined : color }} />{status}</span>)}{interactive && selectedCode && <button type="button" className="map-reset" onClick={() => { setActive(null); onSelect?.('') }}><RotateCcw size={16} aria-hidden="true" />Hapus pilihan</button>}</div>}
     {selected && active && createPortal(<div className="map-tooltip" role="status" style={{ left: active.x, top: active.y }}><strong>{selected.kind} {selected.name}</strong><dl><div><dt>{priceLabel}</dt><dd>{formatRupiah(selected.price ?? selected.selectedActual ?? null)}/kg</dd></div><div><dt>HET</dt><dd>{formatRupiah(selected.het ?? selected.selectedHet ?? null)}/kg</dd></div><div><dt>Selisih</dt><dd>{formatSignedRupiah(selected.difference ?? null)} · {formatSignedPercent(selected.differencePercent ?? null)}</dd></div><div><dt>UMK</dt><dd>{formatRupiah(selected.umk ?? selected.selectedUmk ?? null)}/bulan</dd></div></dl><StatusBadge status={selected.status} /></div>, document.body)}
     <p className="sr-only">Peta memuat {paths.length} fitur dan {regions.length} data wilayah yang digabungkan dengan kode BPS.</p>
   </div>

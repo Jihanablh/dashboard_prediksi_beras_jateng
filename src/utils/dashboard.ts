@@ -1,3 +1,5 @@
+import { hetPeriods } from '../data/hetPeriods'
+import { modelInfo } from '../data/researchResults'
 import type { DashboardState, PredictionView, PriceStatus, RegionData, RegionView, SortOption } from '../types/dashboard'
 
 export const getStatus = (actual: number | null, het: number | null): PriceStatus => {
@@ -12,7 +14,8 @@ export const getHetDifference = (actual: number | null, het: number | null) => {
   return { nominal: actual - het, percent: ((actual - het) / het) * 100 }
 }
 
-export const getHetForDate = (het: number, actualDate: string | null, effectiveDate: string) => actualDate && actualDate >= effectiveDate && Number.isFinite(het) && het > 0 ? het : null
+/** HET yang berlaku pada tanggal tersebut, atau null bila tanggal di luar periode penelitian. */
+export const getHetForDate = (date: string | null) => (date && hetPeriods.filter((item) => item.start <= date).at(-1)?.value) || null
 
 export const median = (values: readonly (number | null | undefined)[]) => {
   const valid = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b)
@@ -26,22 +29,22 @@ export const average = (values: readonly (number | null | undefined)[]) => {
   return valid.length ? valid.reduce((sum, value) => sum + value, 0) / valid.length : null
 }
 
-export const toRegionView = (region: RegionData, period: string, effectiveDate: string): RegionView => {
+export const toRegionView = (region: RegionData, period: string): RegionView => {
   const point = region.yearlyActual[period]
   const actual = point?.price ?? null
   const actualDate = point?.date ?? null
-  const selectedHet = getHetForDate(region.het, actualDate, effectiveDate)
+  const selectedHet = getHetForDate(actualDate)
   const difference = getHetDifference(actual, selectedHet)
   const umk = region.umkHistory[period] ?? null
   return { ...region, selectedActual: actual, selectedActualDate: actualDate, selectedUmk: umk, selectedUmkYear: umk === null ? null : Number(period), selectedHet, difference: difference.nominal, differencePercent: difference.percent, status: getStatus(actual, selectedHet) }
 }
 
-export const toPredictionView = (region: RegionData, effectiveDate: string): PredictionView => {
+export const toPredictionView = (region: RegionData): PredictionView => {
   const latestActual = region.actualPrice
   const prediction = region.prediction
   const nominalChange = latestActual === null || prediction === null ? null : prediction - latestActual
   const percentChange = nominalChange === null || latestActual === null || latestActual === 0 ? null : nominalChange / latestActual * 100
-  const predictionHet = getHetForDate(region.het, region.predictionDate, effectiveDate)
+  const predictionHet = getHetForDate(modelInfo.targetDate)
   const difference = getHetDifference(prediction, predictionHet)
   return { ...region, latestActual, nominalChange, percentChange, predictionHet, predictionHetDifference: difference.nominal, predictionHetPercent: difference.percent, predictionHetStatus: getStatus(prediction, predictionHet) }
 }
@@ -71,7 +74,21 @@ export const filterAndSortRegions = (regions: readonly RegionView[], state: Pick
 }
 
 export const getStatusCounts = (regions: readonly RegionView[]) => regions.reduce<Record<PriceStatus, number>>((counts, region) => { counts[region.status] += 1; return counts }, { 'Di atas HET': 0, 'Sesuai HET': 0, 'Di bawah HET': 0, 'Data tidak tersedia': 0 })
-export const paginate = (regions: readonly RegionView[], size: string, page: number) => size === 'all' ? regions : regions.slice((page - 1) * Number(size), page * Number(size))
+
+/** Peringkat dengan nilai seri: wilayah bernilai sama mendapat peringkat yang sama. */
+export const getRank = (value: number | null, values: readonly number[]) => value === null ? null : 1 + values.filter((item) => item > value).length
+
+export const regionLabel = (region: { kind: string; name: string }) => `${region.kind} ${region.name}`
+
+/** Seluruh wilayah yang memiliki nilai terbesar, agar nilai seri tidak hilang. */
+export const getLeaders = <T,>(items: readonly T[], value: (item: T) => number | null) => {
+  const top = Math.max(...items.map((item) => value(item) ?? -Infinity))
+  return Number.isFinite(top) ? items.filter((item) => value(item) === top) : []
+}
+export const joinNames = (names: readonly string[]) => names.length < 3 ? names.join(' dan ') : `${names.slice(0, -1).join(', ')}, dan ${names.at(-1)}`
+
+/** Alasan prediksi tidak tersedia, sesuai Subbab 4.8.1. */
+export const isLastPriceEarly = (region: RegionData, cutoff: string) => region.actualDate !== null && region.actualDate < cutoff
 
 export const paginateItems = <T,>(items: readonly T[], size: string, page: number) => size === 'all' ? [...items] : items.slice((page - 1) * Number(size), page * Number(size))
 export const getPageCount = (count: number, size: string) => size === 'all' ? 1 : Math.max(1, Math.ceil(count / Number(size)))

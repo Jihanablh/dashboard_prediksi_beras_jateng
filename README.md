@@ -7,11 +7,11 @@ Platform Prediksi dan Analisis Harga Beras Medium Jawa Tengah berbasis React, Ty
 - `/` — ringkasan penelitian dan pintu masuk fitur utama.
 - `/eksplorasi/harga-het` — harga aktual, HET, grafik diverging, filter, dan tabel.
 - `/eksplorasi/peta` — peta 35 wilayah, pencarian, filter, tooltip, dan panel pilihan.
-- `/eksplorasi/statistika` — distribusi, histogram, tren, kelengkapan, boxplot, dan outlier dataset.
+- `/eksplorasi/statistika` — distribusi, histogram, tren bulanan, boxplot, dan kelengkapan data.
 - `/wilayah` — direktori 35 kabupaten/kota.
 - `/wilayah/:kode-bps` — profil wilayah dengan lima tab.
-- `/prediksi` — hasil prediksi H+1 dari workbook penelitian.
-- `/evaluasi-model` — status ketersediaan artefak evaluasi model.
+- `/prediksi` — hasil prediksi H+1 dari notebook penelitian.
+- `/evaluasi-model` — hasil pengujian akhir, skenario A–D, tuning, fold, dan prediksi 12 Oktober 2026.
 - `/metodologi` — sumber, integrasi, formula, dan batasan penelitian.
 - `/tentang` — latar belakang, tujuan, ruang lingkup, dan disclaimer.
 
@@ -27,7 +27,7 @@ Folder `data/` diabaikan Git agar workbook pengguna tidak tercommit. Generator m
 
 - 66.461 observasi harga valid;
 - 35 kabupaten/kota dan 35 kode BPS unik;
-- 2.083 tanggal unik, 3 Januari 2021–11 Oktober 2026;
+- 2.108 hari kalender, 3 Januari 2021–11 Oktober 2026, kelengkapan 90,08% (7.319 pasangan wilayah–tanggal tidak tercatat);
 - satuan rupiah per kilogram;
 - 0 harga kosong dan 0 duplikat kunci wilayah–tanggal.
 
@@ -37,19 +37,23 @@ Sheet `HET Beras` kosong. Karena itu HET tidak diambil dari workbook.
 
 Enam workbook dalam `data/UMK/`, masing-masing untuk 2021–2026. Setiap file memiliki 35 kode, 35 nilai rupiah per bulan, 0 blank, 0 duplikat, dan 0 baris malformed. Join harga–UMK memakai kode BPS empat digit, bukan kemiripan nama. Kabupaten/Kota Magelang, Semarang, Pekalongan, dan Tegal tetap dibedakan.
 
-### Prediksi H+1
+### Hasil penelitian
 
-`data/prediksi_12_oktober_2026_sebelum_harga_aktual (1).xlsx` berisi 35 baris target 12 Oktober 2026: 25 prediksi numerik dan 10 nilai kosong. Generator memakai tabel nama→kode BPS eksplisit 35 baris, memvalidasi status sumber, dan menghubungkannya ke wilayah berdasarkan kode. Nilai kosong tetap ditampilkan sebagai `Prediksi belum tersedia`; prediksi tidak pernah diperlakukan sebagai harga aktual.
+`src/data/researchResults.ts` memuat hasil BAB IV: 25 prediksi 12 Oktober 2026, harga aktual pembandingnya, pengujian akhir, evaluasi 35 wilayah, skenario A–D, tuning, dan fold. Berkas ini disalin dari keluaran notebook dan harus diperbarui jika BAB IV berubah. `src/data/researchResults.test.ts` memeriksa konsistensinya dengan tabel skripsi.
+
+### Harga harian tidak dipublikasikan
+
+Generator hanya menulis ringkasan: rata-rata bulanan per wilayah (`regionMonthly.ts`), statistik sebaran, dan harga terakhir tiap tahun yang dipakai untuk status HET. Jangan menambahkan harga harian ke `public/` atau `src/`.
 
 ### HET dan geometri
 
-HET Zona I Rp13.500/kg adalah konfigurasi kebijakan terpisah berdasarkan Keputusan Kepala Badan Pangan Nasional Nomor 299 Tahun 2025, efektif 22 Agustus 2025. Periode lebih awal menampilkan `HET belum berlaku pada periode ini`.
+HET Zona I mengikuti Tabel 3.1 skripsi dan disimpan di `src/data/hetPeriods.ts`: Rp9.450 (sampai 30 Maret 2023), Rp10.900 (31 Maret 2023), Rp12.500 (5 Juni 2024), dan Rp13.500 (22 Agustus 2025). Status dihitung dari HET yang berlaku pada tanggal harga dicatat.
 
 Geometri lokal `public/data/maps/jateng-35.geojson` memuat 35 Polygon/MultiPolygon berkode BPS. Sumber geoBoundaries gbOpen IDN ADM2, data asal BPS/WFP/OCHA ROAP, representasi 2020, lisensi CC BY 3.0 IGO. Tidak ada API peta runtime. Audit dan checksum lengkap ada di [`docs/data-audit.md`](docs/data-audit.md).
 
 ## Transformasi dan perhitungan
 
-`scripts/generate-dashboard-data.mjs` membaca ZIP/XML XLSX tanpa dependency spreadsheet tambahan, memvalidasi sumber, lalu menghasilkan `src/data/generated/workbookData.ts` dan riwayat `public/data/prices/*.json`.
+`scripts/generate-dashboard-data.mjs` membaca ZIP/XML XLSX tanpa dependency spreadsheet tambahan, memvalidasi sumber, lalu menghasilkan `src/data/generated/workbookData.ts` dan `src/data/generated/regionMonthly.ts`.
 
 - Status HET: aktual > HET = `Di atas HET`; aktual = HET = `Sesuai HET`; aktual < HET = `Di bawah HET`.
 - Jika aktual/HET tidak valid atau HET ≤ 0: `Data tidak tersedia`.
@@ -97,6 +101,6 @@ Data generated yang diperlukan aplikasi harus sudah diregenerasi dan di-commit s
 ## Batasan
 
 - Tidak ada backend, database, autentikasi, API data runtime, atau pembaruan otomatis.
-- Artefak MAE, RMSE, MAPE, skenario, fold, hyperparameter, dan nama model tidak ditemukan di folder project; UI menyatakan belum tersedia dan tidak membuat angka contoh.
+- Metrik per tanggal (Subbab 4.7) belum ditampilkan karena tabel lengkapnya belum diekspor dari notebook.
 - Analisis UMK–harga bersifat deskriptif, bukan bukti korelasi atau sebab-akibat.
 - Prediksi adalah hasil penelitian untuk tanggal target tetap, bukan kepastian harga atau rekomendasi kebijakan.

@@ -1,16 +1,36 @@
-import { CheckCircle2, Database, GitMerge, ShieldAlert, Workflow } from 'lucide-react'
+import { BarChart3, CalendarCheck, Database, GitMerge, Layers3, SlidersHorizontal } from 'lucide-react'
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { PageIntro } from '../components/PageIntro'
-import { dashboardMeta, workbookAudit } from '../data/dashboardData'
-import { formatDate, formatNumber } from '../utils/format'
+import { ScrollTable } from '../components/ScrollTable'
+import { TermHelp } from '../components/TermHelp'
+import { dashboardMeta, datasetStatistics, workbookAudit } from '../data/dashboardData'
+import { hetPeriods } from '../data/hetPeriods'
+import { featureCombinations, finalTest, modelInfo, modelingStages, tuning } from '../data/researchResults'
+import { formatDate, formatDecimal, formatNumber, formatPercent, formatRupiah } from '../utils/format'
 
 export function MethodologyPage() {
   useEffect(() => { document.title = `Metodologi | ${dashboardMeta.title}` }, [])
+  const steps = [
+    { icon: Database, title: 'Kumpulkan data', text: `${formatNumber(workbookAudit.recordCount)} harga harian dari PPID Badan Pangan Nasional, HET dari empat aturan, dan UMK dari BPS.` },
+    { icon: GitMerge, title: 'Satukan data', text: `Data disusun per wilayah dan tanggal. Harga yang tidak tercatat dibiarkan kosong, tidak diisi dengan perkiraan.` },
+    { icon: Layers3, title: 'Pilih fitur', text: `${featureCombinations.evaluated} kombinasi harga masa lalu dibandingkan. Yang terpilih: lag 1, 2, 3, 5, 7 dan rolling mean 7 hari.` },
+    { icon: BarChart3, title: 'Bandingkan skenario', text: 'Empat skenario menguji apakah HET dan UMK membantu prediksi. Skenario B, yaitu fitur harga ditambah HET, dipilih.' },
+    { icon: SlidersHorizontal, title: 'Setel model', text: `${tuning.trials} percobaan Optuna mencari pengaturan LightGBM dengan RMSE rata-rata terendah.` },
+    { icon: CalendarCheck, title: 'Uji dan prediksi', text: `Model diuji pada ${formatNumber(finalTest.observations)} observasi baru, lalu dilatih ulang untuk memprediksi ${formatDate(modelInfo.targetDate)}.` },
+  ]
   return <div className="container page-stack methodology-page">
-    <PageIntro eyebrow="PROSES PENELITIAN" title="Metodologi dan Integrasi Data" description="Penjelasan ini membedakan langkah yang dapat diverifikasi dari file project dan rincian pemodelan yang belum tersedia." />
-    <section className="method-flow" aria-label="Alur data terverifikasi"><article><span>01</span><Database /><h2>Harga aktual</h2><p>{formatNumber(workbookAudit.recordCount)} observasi harga beras medium dari {formatDate(workbookAudit.periodStart)} hingga {formatDate(workbookAudit.periodEnd)}.</p></article><article><span>02</span><GitMerge /><h2>Integrasi kode BPS</h2><p>Harga dan UMK digabungkan dengan kode BPS empat digit. Prediksi yang tidak memuat kode memakai tabel pemetaan eksplisit ke kode BPS.</p></article><article><span>03</span><CheckCircle2 /><h2>Validasi</h2><p>Jumlah wilayah, duplikasi, nilai kosong, status prediksi, periode, dan pasangan kode diperiksa sebelum data dibangkitkan.</p></article><article><span>04</span><Workflow /><h2>Publikasi statis</h2><p>Generator menghasilkan data TypeScript dan JSON deterministik; workbook sumber tetap read-only dan tidak dikirim ke aplikasi.</p></article></section>
-    <section className="content-grid two"><article className="panel prose-card"><span className="eyebrow">SUMBER DAN PERIODE DATA</span><h2>Data yang digunakan</h2><dl><div><dt>Harga beras medium</dt><dd>Panel Harga Pangan Badan Pangan Nasional, cutoff {formatDate(workbookAudit.periodEnd)}.</dd></div><div><dt>UMK</dt><dd>BPS Provinsi Jawa Tengah, tahun {workbookAudit.umk.years.join('–')}, rupiah per bulan.</dd></div><div><dt>HET</dt><dd>Rp13.500/kg Zona I, efektif {formatDate(dashboardMeta.hetEffectiveDate)}.</dd></div><div><dt>Prediksi</dt><dd>Target {workbookAudit.prediction.targetDate ? formatDate(workbookAudit.prediction.targetDate) : 'belum tersedia'}; {workbookAudit.prediction.availableCount} nilai tersedia.</dd></div></dl></article><article className="panel prose-card"><span className="eyebrow">PENANGANAN DATA</span><h2>Aturan yang diterapkan</h2><ul><li>Nilai kosong tidak diubah menjadi nol.</li><li>HET hanya dihitung pada atau setelah tanggal efektif.</li><li>Nama kabupaten dan kota serupa tidak digabungkan.</li><li>Prediksi tidak diperlakukan sebagai harga aktual.</li><li>Outlier IQR diberi label deskriptif tanpa menghapus observasi.</li><li>Perbandingan UMK dan harga tidak menyatakan sebab-akibat.</li></ul></article></section>
-    <section className="unavailable-hero"><ShieldAlert /><div><span className="eyebrow">RINCIAN PEMODELAN BELUM TERVERIFIKASI</span><h2>Artefak proses model tidak ditemukan</h2><p>Folder project belum memuat bukti mengenai delapan fitur lag/rolling, 255 kombinasi fitur, LightGBM, Optuna-TPE, 100 trial, empat fold expanding-window, skenario A–D, kontrol data leakage, atau aturan retraining. Rincian tersebut tidak ditampilkan sebagai fakta penelitian sampai sumbernya tersedia.</p></div></section>
-    <section className="panel limitation-panel"><h2>Keterbatasan penelitian dan website</h2><p>Hasil prediksi hanya mewakili keluaran penelitian untuk tanggal target pada file. Website tidak menghasilkan prediksi baru secara otomatis, tidak memantau harga secara real-time, dan tidak menetapkan rekomendasi intervensi.</p></section>
+    <PageIntro eyebrow="Proses penelitian" title="Metodologi" description="Langkah penelitian dari pengumpulan data sampai prediksi harga satu hari ke depan." />
+    <ol className="method-flow" aria-label="Langkah penelitian">{steps.map(({ icon: Icon, title, text }, index) => <li key={title}><span>Langkah {index + 1}</span><Icon aria-hidden="true" /><h2>{title}</h2><p>{text}</p></li>)}</ol>
+    <TermHelp items={['HET', 'UMK', 'LightGBM', 'Lag', 'Rolling mean', 'RMSE', 'Fold']} />
+
+    <section className="panel data-section"><header className="panel-header"><div><h2>HET beras medium {dashboardMeta.hetZone}</h2><p>Status harga di website memakai HET yang berlaku pada tanggal harga dicatat. Sebagai fitur model, setiap nilai baru dipakai sehari setelah mulai berlaku.</p></div></header><ScrollTable label="HET menurut periode"><table className="narrow"><thead><tr><th>Berlaku dalam penelitian</th><th className="numeric">HET (Rp/kg)</th><th>Dasar aturan</th></tr></thead><tbody>{hetPeriods.map((item) => <tr key={item.start}><th scope="row">{formatDate(item.start)}–{formatDate(item.end ?? workbookAudit.periodEnd)}</th><td className="numeric">{formatRupiah(item.value)}</td><td><a href={item.url} target="_blank" rel="noopener noreferrer">{item.basis}</a></td></tr>)}</tbody></table></ScrollTable></section>
+
+    <section className="panel data-section"><header className="panel-header"><div><h2>Jumlah data di setiap tahap</h2><p>Kelengkapan data {formatPercent(datasetStatistics.completenessPercent)}. Observasi hanya dipakai jika harga tujuh hari sebelumnya lengkap, sehingga jumlahnya berkurang.</p></div></header><ScrollTable label="Jumlah observasi pemodelan"><table className="narrow"><thead><tr><th>Tahap</th><th>Periode</th><th className="numeric">Harga tersedia</th><th className="numeric">Dipakai model</th></tr></thead><tbody>{modelingStages.map((item) => <tr key={item.stage}><th scope="row">{item.stage}</th><td>{item.period}</td><td className="numeric">{formatNumber(item.available)}</td><td className="numeric">{formatNumber(item.used)}</td></tr>)}</tbody></table></ScrollTable></section>
+
+    <section className="content-grid two"><article className="panel prose-card"><h2>Fitur dan pembanding</h2><p>Model terakhir memakai:</p><ul>{modelInfo.features.map((item) => <li key={item}>{item}</li>)}</ul><p>Tiga kombinasi teratas hampir setara, dengan RMSE {featureCombinations.top.map((item) => formatDecimal(item.rmse, 4)).join(', ')} Rp/kg. Hasil model dibandingkan dengan naive persistence, yaitu anggapan bahwa harga besok sama dengan hari ini.</p><Link className="text-link" to="/evaluasi-model">Lihat hasil evaluasi</Link></article>
+      <article className="panel prose-card"><h2>Menjaga urutan waktu</h2><ul><li>Data latih selalu lebih awal daripada data validasi dan pengujian.</li><li>Prediksi hanya memakai informasi sampai sehari sebelum tanggal target.</li><li>Data uji tidak dipakai untuk memilih fitur atau pengaturan model.</li><li>Harga aktual {formatDate(modelInfo.targetDate)} dibuka setelah prediksi dicatat.</li></ul></article></section>
+
+    <section className="panel limitation-panel"><h2>Batas penelitian dan website</h2><p>Penelitian hanya memprediksi satu hari ke depan dengan satu algoritma dan satu pembanding sederhana. Website menyajikan hasil tersebut; website tidak membuat prediksi baru, tidak memperbarui harga otomatis, dan bukan sistem prediksi operasional. Harga harian per wilayah tidak ditampilkan, hanya ringkasannya.</p></section>
   </div>
 }

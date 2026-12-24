@@ -4,7 +4,6 @@ export type SortOption = 'selisih-terbesar' | 'harga-tertinggi' | 'harga-terenda
 export type AnalysisTab = 'grafik' | 'tabel'
 export type PageSize = '10' | '20' | 'all'
 export type DetailTab = 'ringkasan' | 'tren' | 'prediksi' | 'evaluasi' | 'sumber'
-export type PredictionAvailability = 'Prediksi tersedia' | 'Prediksi belum tersedia'
 
 export interface PricePoint { date: string; price: number }
 export interface RegionData {
@@ -22,10 +21,7 @@ export interface RegionData {
   umk: number | null
   umkYear: number | null
   umkHistory: Readonly<Record<string, number | null | undefined>>
-  het: number
   prediction: number | null
-  predictionDate: string | null
-  predictionAvailability: PredictionAvailability
 }
 
 export interface RegionView extends RegionData {
@@ -49,62 +45,45 @@ export interface PredictionView extends RegionData {
   predictionHetStatus: PriceStatus
 }
 
+export interface HetPeriod { start: string; end: string | null; value: number; basis: string; url: string }
+export interface MetricSet { rmse: number; mae: number; mape: number }
+export interface RegionEvaluation { code: string; observations: number; lightgbm: MetricSet; naive: MetricSet }
+export interface TargetDateResult { code: string; prediction: number | null; actual: number | null }
+
 export interface WorkbookAudit {
-  sourceFile: string
-  sheets: readonly { name: string; range: string; used: boolean; hidden?: boolean }[]
   recordCount: number
   regionCount: number
-  dateCount: number
   periodStart: string
   periodEnd: string
   missingPriceCount: number
   duplicatePriceKeyCount: number
-  sourceNote: string
   definition: string
   umk: {
     sourceName: string
     years: readonly number[]
     latestYear: number
-    audits: readonly { file: string; sheet: string; range: string; year: number; unit: string; rowCount: number; blankValueCount: number; duplicateCodeCount: number; malformedRowCount: number }[]
     matchedRegionCount: number
+    regionYearCount: number
+    blankValueCount: number
+    malformedRowCount: number
     unmatchedUmkCodes: readonly string[]
     unmatchedPriceCodes: readonly string[]
   }
-  prediction: {
-    file: string | null
-    sheet: string | null
-    targetDate: string | null
-    rowCount: number
-    availableCount: number
-    missingCount: number
-    duplicateNameCount: number
-    statusMismatchCount: number
-    unmatchedNames: readonly string[]
-    joinMethod: string
-    modelName: string | null
-  }
-  modelEvaluation: {
-    available: boolean
-    files: readonly string[]
-    reason: string
-  }
-  otherFiles: readonly { file: string; sheet: string; rowCount: number; nonEmptyCellCount: number; classification: string }[]
 }
 
 export interface HistogramBin { start: number; end: number; count: number }
 export interface MonthlyPriceSummary { month: string; mean: number; median: number; count: number }
-export interface RegionDistribution { code: string; label: string; min: number; q1: number; median: number; q3: number; max: number; count: number }
-export interface PriceOutlier { code: string; label: string; date: string; price: number; direction: 'Rendah' | 'Tinggi' }
+export interface RegionDistribution { code: string; label: string; min: number; q1: number; median: number; q3: number; max: number; count: number; missing: number; completenessPercent: number }
 export interface DatasetStatistics {
-  rawObservationCount: number
   validObservationCount: number
-  uniqueDateCount: number
+  calendarDateCount: number
   possibleRegionDateCount: number
   missingRegionDateCount: number
   completenessPercent: number
   min: number
   max: number
   mean: number
+  standardDeviation: number
   median: number
   q1: number
   q3: number
@@ -115,7 +94,6 @@ export interface DatasetStatistics {
   histogram: readonly HistogramBin[]
   monthly: readonly MonthlyPriceSummary[]
   regionDistributions: readonly RegionDistribution[]
-  outlierExamples: readonly PriceOutlier[]
 }
 
 export interface DashboardState {
@@ -128,4 +106,3 @@ export interface DashboardState {
   size: PageSize
   page: number
 }
-export interface Regulation { nama: string; status: string; url: string }
