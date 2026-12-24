@@ -1,7 +1,8 @@
 import { Info } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartFrame } from '../components/ChartFrame'
 import { PageIntro } from '../components/PageIntro'
 import { ScrollTable } from '../components/ScrollTable'
 import { TermHelp } from '../components/TermHelp'
@@ -10,6 +11,7 @@ import { finalTest, folds, modelInfo, regionEvaluations, scenarios, targetDateMe
 import type { MetricSet } from '../types/dashboard'
 import { getPriceAxis } from '../utils/chart'
 import { regionLabel } from '../utils/dashboard'
+import { barMotion } from '../utils/motion'
 import { formatDate, formatDecimal, formatNumber, formatRupiah, formatSignedNumber } from '../utils/format'
 
 type Metric = keyof MetricSet
@@ -50,7 +52,7 @@ export function EvaluationPage() {
 
     <section className="panel chart-panel"><header className="panel-header"><div><h2>Kinerja di setiap wilayah</h2><p>{active.name} pada pengujian akhir, dari yang terendah. LightGBM lebih rendah di {wins} dari 35 wilayah.</p></div><div className="segmented" role="group" aria-label="Pilih metrik">{metrics.map((item) => <button key={item.id} type="button" aria-pressed={metric === item.id} onClick={() => setMetric(item.id)}>{item.name}</button>)}</div></header>
       <div className="chart-legend"><span><i className="prediction" />{modelInfo.name}</span><span><i className="naive" />{modelInfo.baseline}</span></div>
-      <div className="region-metric-chart" role="img" aria-label={`Perbandingan ${active.name} LightGBM dan naive persistence di 35 wilayah. Nilai lengkap ada pada tabel di bawah grafik.`}><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} layout="vertical" barGap={2} barCategoryGap="26%" margin={{ top: 4, right: 20, bottom: 26, left: 4 }}><CartesianGrid strokeDasharray="3 4" horizontal={false} /><XAxis type="number" domain={axis.domain} ticks={axis.ticks} tick={{ fontSize: 12 }} tickFormatter={(value: number) => value.toLocaleString('id-ID')} label={{ value: `${active.name} (${active.unit})`, position: 'insideBottom', offset: -16 }} /><YAxis dataKey="label" type="category" width={142} interval={0} tick={{ fontSize: 12 }} /><Tooltip cursor={{ fill: 'var(--primary-soft)', opacity: .5 }} formatter={(value, name) => [`${formatDecimal(Number(value))} ${active.unit}`, name === 'lightgbm' ? modelInfo.name : modelInfo.baseline]} /><Bar dataKey="lightgbm" fill="var(--gold)" radius={[0, 3, 3, 0]} isAnimationActive={false} /><Bar dataKey="naive" fill="var(--naive)" radius={[0, 3, 3, 0]} isAnimationActive={false} /></BarChart></ResponsiveContainer></div>
+      <ChartFrame className="region-metric-chart" label={`Perbandingan ${active.name} LightGBM dan naive persistence di 35 wilayah. Nilai lengkap ada pada tabel di bawah grafik.`}><BarChart data={chartData} layout="vertical" barGap={2} barCategoryGap="26%" margin={{ top: 4, right: 20, bottom: 26, left: 4 }}><CartesianGrid strokeDasharray="4 4" horizontal={false} /><XAxis type="number" domain={axis.domain} ticks={axis.ticks} tick={{ fontSize: 12 }} tickFormatter={(value: number) => value.toLocaleString('id-ID')} label={{ value: `${active.name} (${active.unit})`, position: 'insideBottom', offset: -16 }} /><YAxis dataKey="label" type="category" width={142} interval={0} tick={{ fontSize: 12 }} /><Tooltip cursor={{ fill: 'var(--primary-soft)', opacity: .5 }} formatter={(value, name) => [`${formatDecimal(Number(value))} ${active.unit}`, name === 'lightgbm' ? modelInfo.name : modelInfo.baseline]} /><Bar dataKey="lightgbm" fill="var(--gold)" radius={[0, 3, 3, 0]} {...barMotion()} /><Bar dataKey="naive" fill="var(--naive)" radius={[0, 3, 3, 0]} {...barMotion()} /></BarChart></ChartFrame>
       <details className="table-details"><summary>Lihat angka lengkap 35 wilayah</summary><ScrollTable label="Kinerja menurut kabupaten/kota" tall><table><thead><tr><th>Kabupaten/kota</th><th className="numeric">Observasi</th><th className="numeric">RMSE LightGBM</th><th className="numeric">RMSE naive</th><th className="numeric">MAE LightGBM</th><th className="numeric">MAE naive</th><th className="numeric">MAPE LightGBM (%)</th><th className="numeric">MAPE naive (%)</th></tr></thead><tbody>{regionEvaluations.map((item) => <tr key={item.code}><th scope="row">{nameOf(item.code)}</th><td className="numeric">{formatNumber(item.observations)}</td>{metrics.flatMap(({ id }) => [<td className={`numeric ${item.lightgbm[id] < item.naive[id] ? 'is-better' : ''}`} key={`${id}-m`}>{formatDecimal(item.lightgbm[id])}</td>, <td className={`numeric ${item.naive[id] < item.lightgbm[id] ? 'is-better' : ''}`} key={`${id}-n`}>{formatDecimal(item.naive[id])}</td>])}</tr>)}</tbody></table></ScrollTable><p className="chart-summary">Angka tebal adalah yang lebih rendah, artinya lebih baik. Kota Magelang (48), Kabupaten Grobogan (89), Kabupaten Klaten (115), dan Kabupaten Temanggung (115) memiliki sedikit observasi, jadi hasilnya perlu dibaca hati-hati.</p></details>
     </section>
 

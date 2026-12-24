@@ -1,20 +1,19 @@
 import { AlertCircle, ArrowLeft, BarChart3, Database, ExternalLink, Info, MapPin, Sparkles, Store, TrendingUp, WalletCards } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { MetricCard } from '../components/MetricCard'
 import { PredictionNote } from '../components/PredictionNote'
 import { RegionMap, type MapRegion } from '../components/RegionMap'
 import { StatusBadge } from '../components/StatusBadge'
 import { TermHelp } from '../components/TermHelp'
+import { TrendChart } from '../components/TrendChart'
 import { dashboardMeta, datasetStatistics, periods, regions } from '../data/dashboardData'
 import { regionMonthly } from '../data/generated/regionMonthly'
 import { hetPeriods } from '../data/hetPeriods'
 import { finalTest, modelInfo, regionEvaluations, targetDateResults } from '../data/researchResults'
 import type { DetailTab } from '../types/dashboard'
 import { average, getHetForDate, getRank, isLastPriceEarly, median, regionLabel, toPredictionView, toRegionView } from '../utils/dashboard'
-import { getPriceAxis } from '../utils/chart'
-import { formatDate, formatDecimal, formatMonth, formatNumber, formatPercent, formatRupiah, formatSignedPercent, formatSignedRupiah } from '../utils/format'
+import { formatDate, formatDecimal, formatNumber, formatPercent, formatRupiah, formatSignedPercent, formatSignedRupiah } from '../utils/format'
 
 const tabs: { id: DetailTab; label: string }[] = [
   { id: 'ringkasan', label: 'Ringkasan' }, { id: 'tren', label: 'Tren harga' }, { id: 'prediksi', label: 'Prediksi' }, { id: 'evaluasi', label: 'Evaluasi model' }, { id: 'sumber', label: 'Sumber data' },
@@ -23,7 +22,6 @@ type ReturnContext = { returnTo?: string; scrollY?: number }
 const backLabels: Record<string, string> = {
   '/eksplorasi/harga-het': 'Kembali ke Harga dan HET', '/eksplorasi/peta': 'Kembali ke peta wilayah', '/prediksi': 'Kembali ke tabel prediksi',
 }
-const monthName = (month: string) => new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
 
 export function PredictionDetailPage() {
   const { code } = useParams()
@@ -50,7 +48,6 @@ export function PredictionDetailPage() {
   const meanPrice = average(validPrices)
   const medianUmk = median(validUmk)
   const monthly = (code ? regionMonthly[code] ?? [] : []).filter(([month]) => allYears || month.startsWith(period)).map(([month, price, days]) => ({ month, price, days, het: getHetForDate(`${month}-15`) }))
-  const axis = getPriceAxis(monthly.flatMap((item) => item.het === null ? [item.price] : [item.price, item.het]))
   const mapRegions: MapRegion[] = views.map((item) => ({ code: item.code, kind: item.kind, name: item.name, status: item.status, price: item.selectedActual, het: item.selectedHet, difference: item.difference, differencePercent: item.differencePercent, umk: item.selectedUmk }))
 
   const pageTitle = `${region ? regionLabel(region) : 'Wilayah tidak ditemukan'} | ${dashboardMeta.title}`
@@ -93,7 +90,7 @@ export function PredictionDetailPage() {
 
       {tab === 'tren' && <div className="detail-tab-content"><section className="panel chart-panel"><header className="panel-header"><div><h2>Rata-rata harga per bulan</h2><p>{allYears ? 'Januari 2021 sampai Oktober 2026' : `Tahun ${period}`}, dihitung dari hari yang harganya tercatat.</p></div><div className="segmented" role="group" aria-label="Rentang waktu grafik"><button type="button" aria-pressed={allYears} onClick={() => setAllYears(true)}>Semua tahun</button><button type="button" aria-pressed={!allYears} onClick={() => setAllYears(false)}>Tahun {period}</button></div></header>
         <div className="chart-legend"><span><i className="actual" />Rata-rata harga</span><span><i className="het" />HET yang berlaku</span></div>
-        <div className="history-chart" role="img" aria-label={`Rata-rata harga bulanan ${regionLabel(region)} dibandingkan HET`}><ResponsiveContainer width="100%" height="100%"><LineChart data={monthly} margin={{ top: 12, right: 18, bottom: 8, left: 4 }}><CartesianGrid strokeDasharray="3 4" vertical={false} /><XAxis dataKey="month" tick={{ fontSize: 12 }} ticks={allYears ? monthly.map((item) => item.month).filter((month) => month.endsWith('-01')) : undefined} interval={allYears ? 0 : 'preserveStartEnd'} minTickGap={8} tickFormatter={(value: string) => allYears ? value.slice(0, 4) : monthName(value)} /><YAxis width={74} tick={{ fontSize: 12 }} domain={axis.domain} ticks={axis.ticks} tickFormatter={(value: number) => formatRupiah(value)} /><Tooltip content={({ active, payload }) => { const item = active ? payload?.[0]?.payload as typeof monthly[number] | undefined : undefined; return item ? <div className="chart-tooltip"><strong>{formatMonth(item.month)}</strong><span>Rata-rata {formatRupiah(item.price)}/kg</span><span>HET {formatRupiah(item.het)}/kg</span><span>{item.days} hari tercatat</span></div> : null }} /><Line type="stepAfter" dataKey="het" stroke="var(--het)" strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} /><Line type="linear" dataKey="price" stroke="var(--actual)" strokeWidth={2.5} dot={allYears ? false : { r: 3 }} isAnimationActive={false} /></LineChart></ResponsiveContainer></div>
+        <TrendChart key={allYears ? 'semua' : period} data={monthly} yearly={allYears} className="history-chart" label={`Rata-rata harga bulanan ${regionLabel(region)} dibandingkan HET`} />
         <p className="chart-summary">Garis HET memakai nilai yang berlaku pada tanggal 15 setiap bulan. HET berubah {hetPeriods.slice(1).map((item) => formatDate(item.start)).join(', ')}.</p></section></div>}
 
       {tab === 'prediksi' && <div className="detail-tab-content"><section className="prediction-detail-card"><Sparkles aria-hidden="true" /><div><span>Prediksi untuk {formatDate(modelInfo.targetDate)}</span><h2>{prediction.prediction === null ? 'Prediksi tidak tersedia' : `${formatRupiah(prediction.prediction)}/kg`}</h2><p>{prediction.prediction === null ? `Model membutuhkan harga tujuh hari terakhir yang lengkap. ${missingReason}` : `${(prediction.nominalChange ?? 0) >= 0 ? 'Naik' : 'Turun'} ${formatRupiah(Math.abs(prediction.nominalChange ?? 0))} (${formatSignedPercent(prediction.percentChange)}) dari harga terakhir.`}</p></div></section>

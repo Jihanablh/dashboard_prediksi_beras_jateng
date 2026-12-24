@@ -1,7 +1,8 @@
 import { ArrowRight, CalendarClock, Search, Sparkles, TrendingDown, TrendingUp } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartFrame } from '../components/ChartFrame'
 import { MetricCard } from '../components/MetricCard'
 import { PageIntro } from '../components/PageIntro'
 import { PaginationControls } from '../components/PaginationControls'
@@ -14,6 +15,7 @@ import { modelInfo, targetDateMetrics, targetDateResults } from '../data/researc
 import type { PageSize } from '../types/dashboard'
 import { getPriceAxis } from '../utils/chart'
 import { getPageCount, paginateItems, regionLabel, toPredictionView } from '../utils/dashboard'
+import { barMotion } from '../utils/motion'
 import { formatDate, formatDecimal, formatRupiah, formatShortDate, formatSignedPercent, formatSignedRupiah } from '../utils/format'
 
 const actualByCode = new Map(targetDateResults.map((item) => [item.code, item.actual]))
@@ -56,7 +58,7 @@ export function PredictionPage() {
     <TermHelp items={['H+1', 'HET', 'LightGBM', 'MAE']} />
 
     <section className="panel chart-panel"><header className="panel-header"><div><h2>Perubahan yang diprediksi</h2><p>Selisih prediksi {formatShortDate(modelInfo.targetDate)} dari harga terakhir pada {formatShortDate(dashboardMeta.latestDataDate)}, untuk {available.length} wilayah yang memiliki prediksi.</p></div></header>
-      <div className="change-chart" role="img" aria-label={`Grafik perubahan harga yang diprediksi: ${rising} wilayah naik dan ${falling} wilayah turun. Nilai lengkap ada pada tabel.`}><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 24, bottom: 26, left: 4 }}><CartesianGrid strokeDasharray="3 4" horizontal={false} /><XAxis type="number" domain={axis.domain} ticks={axis.ticks} tick={{ fontSize: 12 }} tickFormatter={(value: number) => formatSignedRupiah(value).replace('Rp', '')} label={{ value: 'Perubahan (Rp/kg)', position: 'insideBottom', offset: -16 }} /><YAxis dataKey="label" type="category" width={142} interval={0} tick={{ fontSize: 12 }} /><ReferenceLine x={0} stroke="var(--control-border)" /><Tooltip cursor={{ fill: 'var(--primary-soft)', opacity: .5 }} content={({ active, payload }) => { const region = active ? payload?.[0]?.payload as typeof chartData[number] | undefined : undefined; return region ? <div className="chart-tooltip"><strong>{regionLabel(region)}</strong><span>Harga terakhir {formatRupiah(region.latestActual)}/kg</span><span>Prediksi {formatRupiah(region.prediction)}/kg</span><span>Perubahan {formatSignedRupiah(region.nominalChange)}</span></div> : null }} /><Bar dataKey="nominalChange" radius={[3, 3, 3, 3]} isAnimationActive={false}>{chartData.map((region) => <Cell key={region.code} fill={region.nominalChange! > 0 ? 'var(--above)' : 'var(--below)'} />)}</Bar></BarChart></ResponsiveContainer></div>
+      <ChartFrame className="change-chart" label={`Grafik perubahan harga yang diprediksi: ${rising} wilayah naik dan ${falling} wilayah turun. Nilai lengkap ada pada tabel.`}><BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 24, bottom: 26, left: 4 }}><CartesianGrid strokeDasharray="4 4" horizontal={false} /><XAxis type="number" domain={axis.domain} ticks={axis.ticks} tick={{ fontSize: 12 }} tickFormatter={(value: number) => formatSignedRupiah(value).replace('Rp', '')} label={{ value: 'Perubahan (Rp/kg)', position: 'insideBottom', offset: -16 }} /><YAxis dataKey="label" type="category" width={142} interval={0} tick={{ fontSize: 12 }} /><ReferenceLine x={0} stroke="var(--control-border)" /><Tooltip cursor={{ fill: 'var(--primary-soft)', opacity: .5 }} content={({ active, payload }) => { const region = active ? payload?.[0]?.payload as typeof chartData[number] | undefined : undefined; return region ? <div className="chart-tooltip"><strong>{regionLabel(region)}</strong><span>Harga terakhir {formatRupiah(region.latestActual)}/kg</span><span>Prediksi {formatRupiah(region.prediction)}/kg</span><span>Perubahan {formatSignedRupiah(region.nominalChange)}</span></div> : null }} /><Bar dataKey="nominalChange" radius={[3, 3, 3, 3]} {...barMotion()}>{chartData.map((region) => <Cell key={region.code} fill={region.nominalChange! > 0 ? 'var(--above)' : 'var(--below)'} />)}</Bar></BarChart></ChartFrame>
       <div className="chart-legend"><span><i className="above" />Diprediksi naik</span><span><i className="below" />Diprediksi turun</span></div>
     </section>
 

@@ -1,4 +1,4 @@
-import { ChevronDown, Menu, Moon, Sun, X } from 'lucide-react'
+import { BarChart3, ChevronDown, Compass, Home, Info, Menu, Moon, Route, Sparkles, Sun, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { dashboardMeta } from '../data/dashboardData'
@@ -42,19 +42,19 @@ export function Layout() {
         <div className="header-inner">
           <Link to="/" className="brand-link"><BrandLogo /></Link>
           <nav id="navigasi-utama" className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Navigasi utama" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) { setMenuOpen(false); setExplorationOpen(false) } }}>
-            <NavLink to="/" end>Beranda</NavLink>
+            <NavLink to="/" end><Home size={16} aria-hidden="true" />Beranda</NavLink>
             <div className={`nav-dropdown ${explorationOpen ? 'is-open' : ''}`} ref={dropdownRef}>
               <button type="button" className={location.pathname.startsWith('/eksplorasi') || location.pathname.startsWith('/wilayah') ? 'active' : ''} aria-expanded={explorationOpen} aria-controls="menu-eksplorasi" onClick={() => setExplorationOpen((value) => !value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setExplorationOpen(true); window.requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>('#menu-eksplorasi a')?.focus()) } }}>
-                Eksplorasi Data <ChevronDown size={16} aria-hidden="true" />
+                <Compass size={16} aria-hidden="true" />Eksplorasi Data<ChevronDown size={16} aria-hidden="true" />
               </button>
               <div id="menu-eksplorasi" className="dropdown-panel">
                 {explorationItems.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
               </div>
             </div>
-            <NavLink to="/prediksi">Prediksi H+1</NavLink>
-            <NavLink to="/evaluasi-model">Evaluasi Model</NavLink>
-            <NavLink to="/metodologi">Metodologi</NavLink>
-            <NavLink to="/tentang">Tentang</NavLink>
+            <NavLink to="/prediksi"><Sparkles size={16} aria-hidden="true" />Prediksi H+1</NavLink>
+            <NavLink to="/evaluasi-model"><BarChart3 size={16} aria-hidden="true" />Evaluasi Model</NavLink>
+            <NavLink to="/metodologi"><Route size={16} aria-hidden="true" />Metodologi</NavLink>
+            <NavLink to="/tentang"><Info size={16} aria-hidden="true" />Tentang</NavLink>
           </nav>
           <div className="header-actions">
             <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'}>{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>

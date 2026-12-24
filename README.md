@@ -87,7 +87,7 @@ npm run verify:ui
 npm audit
 ```
 
-`verify:ui` memeriksa sembilan halaman utama pada 390/768/1280/1440 dalam tema terang/gelap, 35 route wilayah, 404, direct SPA load, MIME module/favicon, console error, body overflow, menu mobile, peta/tooltip, tabel 10/20/Semua, prediksi kosong, dan persistensi tema. Screenshot QA disimpan pada `artifacts/qa/`.
+`verify:ui` memeriksa sembilan halaman utama pada 390/768/1280/1440 dalam tema terang/gelap, 35 route wilayah, 404, direct SPA load, MIME module/favicon, console error, body overflow, menu mobile, peta/tooltip (zoom, geser, putar tahun), animasi Beranda, tabel 10/20/Semua, prediksi kosong, dan persistensi tema. Screenshot QA disimpan pada `artifacts/qa/`.
 
 ## Deployment Vercel
 
