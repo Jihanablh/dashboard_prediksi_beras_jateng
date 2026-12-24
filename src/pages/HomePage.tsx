@@ -1,21 +1,24 @@
-import { ArrowRight, BarChart3, CalendarRange, Database, MapPin, TrendingUp } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { ArrowRight, BarChart3, CalendarRange, Database, MapPin, TrendingDown, TrendingUp } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CountUp } from '../components/CountUp'
 import { MetricCard } from '../components/MetricCard'
+import { ModelBars } from '../components/ModelBars'
 import { PredictionNote } from '../components/PredictionNote'
 import { Reveal } from '../components/Reveal'
 import { RicePlant } from '../components/RicePlant'
-import { TermHelp } from '../components/TermHelp'
+import { terms } from '../data/terms'
 import { TrendChart } from '../components/TrendChart'
 import type { MapRegion } from '../components/RegionMap'
 import { dashboardMeta, datasetStatistics, periods, regions, workbookAudit } from '../data/dashboardData'
 import { finalTest, modelInfo } from '../data/researchResults'
+import type { PriceStatus } from '../types/dashboard'
 import { average, getHetForDate, getLeaders, getStatusCounts, joinNames, median, regionLabel, toPredictionView, toRegionView } from '../utils/dashboard'
-import { formatDate, formatDateRange, formatDecimal, formatNumber, formatRupiah } from '../utils/format'
+import { formatDate, formatDateRange, formatDecimal, formatNumber, formatRupiah, formatSignedRupiah } from '../utils/format'
 
 const RegionMap = lazy(() => import('../components/RegionMap').then((module) => ({ default: module.RegionMap })))
 
+const statusTones = [['Di atas HET', 'above'], ['Sesuai HET', 'equal'], ['Di bawah HET', 'below']] as const
 const trend = datasetStatistics.monthly.map((item) => ({ month: item.month, price: item.mean, days: null, het: getHetForDate(`${item.month}-15`) }))
 
 export function HomePage() {
@@ -28,8 +31,9 @@ export function HomePage() {
   const highest = getLeaders(views, (region) => region.selectedActual)
   const widest = getLeaders(views, (region) => region.difference === null ? null : Math.abs(region.difference))
   const widestAbove = widest.filter((region) => (region.difference ?? 0) > 0).length
-  const highestPrediction = getLeaders(predictions, (region) => region.prediction)[0]
-  const mapRegions: MapRegion[] = views.map((region) => ({ code: region.code, kind: region.kind, name: region.name, status: region.status, price: region.selectedActual, het: region.selectedHet, difference: region.difference, differencePercent: region.differencePercent, umk: region.selectedUmk }))
+  const biggestChanges = [...predictions].sort((a, b) => Math.abs(b.nominalChange ?? 0) - Math.abs(a.nominalChange ?? 0)).slice(0, 6)
+  const [focus, setFocus] = useState<PriceStatus | null>(null)
+  const mapRegions: MapRegion[] = views.map((region) => ({ code: region.code, kind: region.kind, name: region.name, status: region.status, dimmed: focus !== null && region.status !== focus, price: region.selectedActual, het: region.selectedHet, difference: region.difference, differencePercent: region.differencePercent, umk: region.selectedUmk }))
 
   useEffect(() => { document.title = dashboardMeta.title }, [])
 
@@ -64,22 +68,49 @@ export function HomePage() {
     </section>
 
     <section className="container home-section" aria-labelledby="map-title">
-      <Reveal className="panel home-map">
-        <div className="home-map-copy">
-          <h2 id="map-title">Status harga di peta</h2>
-          <p>Warna menunjukkan posisi harga terakhir tiap wilayah terhadap HET.</p>
-          <ul className="status-bars">{([['Di atas HET', 'above'], ['Sesuai HET', 'equal'], ['Di bawah HET', 'below']] as const).map(([name, tone]) => <li key={name}><span><i className={tone} />{name}</span><strong>{status[name]} wilayah</strong><b aria-hidden="true"><i className={tone} style={{ width: `${status[name] / views.length * 100}%` }} /></b></li>)}</ul>
-          <Link className="button secondary" to="/eksplorasi/peta">Jelajahi peta<ArrowRight size={18} aria-hidden="true" /></Link>
-        </div>
-        <Suspense fallback={<div className="map-skeleton" role="status">Memuat peta…</div>}><RegionMap regions={mapRegions} compact interactive={false} title="Ringkasan status harga Jawa Tengah" /></Suspense>
+      <header className="section-heading"><div><h2 id="map-title">Status harga di peta</h2><p>Posisi harga terakhir tiap wilayah terhadap HET. Pilih satu status untuk menyorot wilayahnya.</p></div><Link className="text-link" to="/eksplorasi/peta">Jelajahi peta lengkap<ArrowRight size={17} aria-hidden="true" /></Link></header>
+      <Reveal className="home-map">
+        <div className="panel home-map-view"><Suspense fallback={<div className="map-skeleton" role="status">Memuat peta…</div>}><RegionMap regions={mapRegions} legend={false} interactive={false} title="Ringkasan status harga Jawa Tengah" /></Suspense></div>
+        <div className="status-cards" role="group" aria-label="Sorot status di peta">{statusTones.map(([name, tone]) => {
+          const names = views.filter((region) => region.status === name).map((region) => regionLabel(region))
+          return <button type="button" key={name} className={`status-card is-${tone}`} aria-pressed={focus === name} onClick={() => setFocus(focus === name ? null : name)}>
+            <span><i className={tone} aria-hidden="true" />{name}</span>
+            <strong>{names.length}<small> dari {views.length} wilayah</small></strong>
+            <b aria-hidden="true"><i className={tone} style={{ width: `${names.length / views.length * 100}%` }} /></b>
+            <em>{names.length > 6 ? `${names.slice(0, 5).join(', ')}, dan ${names.length - 5} lainnya` : joinNames(names)}</em>
+          </button>
+        })}</div>
       </Reveal>
     </section>
 
-    <section className="container home-section"><Reveal className="home-dual">
-      <article className="feature-card is-leaf"><h2>Prediksi untuk {predictions.length} dari 35 wilayah</h2><p>Target prediksi {formatDate(modelInfo.targetDate)}. Sepuluh wilayah lain tidak diprediksi karena catatan harga tujuh hari terakhirnya tidak lengkap.</p>{highestPrediction && <strong>Tertinggi: {regionLabel(highestPrediction)}, {formatRupiah(highestPrediction.prediction)}/kg</strong>}<Link className="text-link" to="/prediksi">Lihat hasil prediksi<ArrowRight size={17} aria-hidden="true" /></Link></article>
-      <article className="feature-card is-grain"><h2>Rata-rata meleset Rp{formatDecimal(finalTest.lightgbm.mae)}/kg</h2><p>Diuji pada {formatNumber(finalTest.observations)} observasi. {modelInfo.name} lebih baik daripada pembanding sederhana pada RMSE, tetapi belum lebih baik pada MAE dan MAPE.</p><Link className="text-link" to="/evaluasi-model">Lihat evaluasi model<ArrowRight size={17} aria-hidden="true" /></Link></article>
-    </Reveal>
-    <PredictionNote />
-    <TermHelp items={['HET', 'UMK', 'H+1', 'RMSE']} /></section>
+    <section className="container home-section" aria-labelledby="result-title">
+      <header className="section-heading"><div><h2 id="result-title">Hasil prediksi dan ketepatannya</h2><p>{modelInfo.name} memprediksi harga {formatDate(modelInfo.targetDate)}, lalu dibandingkan dengan cara sederhana yang menganggap harga besok sama dengan hari ini.</p></div></header>
+      <Reveal className="home-dual">
+        <article className="feature-card is-leaf">
+          <h3>Prediksi tersedia untuk {predictions.length} dari 35 wilayah</h3>
+          <p>Enam perubahan terbesar dari harga terakhir:</p>
+          <ul className="change-list">{biggestChanges.map((region) => { const rise = region.nominalChange! > 0; return <li key={region.code}>{rise ? <TrendingUp className="is-up" size={18} aria-hidden="true" /> : <TrendingDown className="is-down" size={18} aria-hidden="true" />}<span>{regionLabel(region)}</span><strong>{formatRupiah(region.prediction)}</strong><small>{formatSignedRupiah(region.nominalChange)}</small></li> })}</ul>
+          <p className="feature-note">Sepuluh wilayah lain tidak diprediksi karena catatan harga tujuh hari terakhirnya tidak lengkap.</p>
+          <Link className="text-link" to="/prediksi">Lihat semua prediksi<ArrowRight size={17} aria-hidden="true" /></Link>
+        </article>
+        <article className="feature-card is-grain">
+          <h3>Rata-rata meleset Rp{formatDecimal(finalTest.lightgbm.mae)}/kg</h3>
+          <p>Diuji pada {formatNumber(finalTest.observations)} observasi. Batang lebih pendek berarti lebih baik.</p>
+          <div className="metric-pairs">{([['rmse', 'RMSE', 'Rp/kg'], ['mae', 'MAE', 'Rp/kg'], ['mape', 'MAPE', '%']] as const).map(([id, name, unit]) => <div key={id}><h4>{name}</h4><ModelBars metric={id} unit={unit} lightgbm={finalTest.lightgbm} naive={finalTest.naive} /></div>)}</div>
+          <Link className="text-link" to="/evaluasi-model">Lihat evaluasi model<ArrowRight size={17} aria-hidden="true" /></Link>
+        </article>
+      </Reveal>
+      <PredictionNote />
+    </section>
+
+    <section className="container home-section" aria-labelledby="terms-title">
+      <header className="section-heading"><div><h2 id="terms-title">Arti istilah</h2><p>Empat istilah yang paling sering muncul di website ini.</p></div></header>
+      <Reveal className="term-cards">{([
+        ['HET', `Sekarang ${formatRupiah(views[0]!.selectedHet)}/kg`],
+        ['UMK', `Data ${workbookAudit.umk.years[0]}–${workbookAudit.umk.latestYear}`],
+        ['H+1', `Target ${formatDate(modelInfo.targetDate)}`],
+        ['RMSE', `${modelInfo.name}: ${formatDecimal(finalTest.lightgbm.rmse)} Rp/kg`],
+      ] as const).map(([term, example]) => <article key={term}><h3>{term}</h3><p>{terms[term]}</p><span>{example}</span></article>)}</Reveal>
+    </section>
   </div>
 }

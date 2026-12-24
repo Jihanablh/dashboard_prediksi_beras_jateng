@@ -3,9 +3,11 @@ import { useEffect, useMemo } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartFrame } from '../components/ChartFrame'
+import { FilterSelect, SearchField } from '../components/FilterFields'
+import { FilterPopover, type ActiveFilter } from '../components/FilterPopover'
 import { MetricCard } from '../components/MetricCard'
 import { PageIntro } from '../components/PageIntro'
-import { PaginationControls } from '../components/PaginationControls'
+import { PageSizeControl, PaginationControls } from '../components/PaginationControls'
 import { PredictionNote } from '../components/PredictionNote'
 import { ScrollTable } from '../components/ScrollTable'
 import { StatusBadge } from '../components/StatusBadge'
@@ -18,6 +20,7 @@ import { getPageCount, paginateItems, regionLabel, toPredictionView } from '../u
 import { barMotion } from '../utils/motion'
 import { formatDate, formatDecimal, formatRupiah, formatShortDate, formatSignedPercent, formatSignedRupiah } from '../utils/format'
 
+const sortOptions = [{ value: 'prediksi-desc', label: 'Prediksi tertinggi' }, { value: 'prediksi-asc', label: 'Prediksi terendah' }, { value: 'perubahan-desc', label: 'Kenaikan terbesar' }, { value: 'perubahan-asc', label: 'Penurunan terbesar' }, { value: 'nama', label: 'Nama A–Z' }]
 const actualByCode = new Map(targetDateResults.map((item) => [item.code, item.actual]))
 
 export function PredictionPage() {
@@ -48,6 +51,11 @@ export function PredictionPage() {
   const axis = getPriceAxis([0, ...available.map((region) => region.nominalChange ?? 0)])
   const update = (changes: Record<string, string | null>, resetPage = false) => setParams((current) => { const next = new URLSearchParams(current); Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); if (resetPage) next.set('page', '1'); return next }, { replace: true })
   const reset = () => setParams({})
+  const activeFilters: ActiveFilter[] = [
+    ...(availability !== 'Semua' ? [{ label: availability === 'Tersedia' ? 'Prediksi tersedia' : 'Belum tersedia', clear: () => update({ ketersediaan: null }, true) }] : []),
+    ...(sort !== sortOptions[0]!.value ? [{ label: sortOptions.find((item) => item.value === sort)?.label ?? sort, clear: () => update({ sort: null }, true) }] : []),
+    ...(search.trim() ? [{ label: `“${search.trim()}”`, clear: () => update({ q: null }, true) }] : []),
+  ]
 
   useEffect(() => { document.title = `Prediksi H+1 | ${dashboardMeta.title}` }, [])
 
@@ -62,9 +70,13 @@ export function PredictionPage() {
       <div className="chart-legend"><span><i className="above" />Diprediksi naik</span><span><i className="below" />Diprediksi turun</span></div>
     </section>
 
-    <section className="panel data-section"><header className="panel-header"><div><h2>Tabel hasil prediksi</h2><p>{filtered.length} dari 35 wilayah sesuai filter. Pada {available.length} wilayah yang diprediksi, rata-rata selisih dengan harga aktual {formatShortDate(modelInfo.targetDate)} adalah Rp{formatDecimal(targetDateMetrics.mae)}/kg. <Link to="/evaluasi-model#target">Lihat evaluasinya</Link></p></div></header>
-      <div className="filter-panel in-panel"><label>Ketersediaan<select value={availability} onChange={(event) => update({ ketersediaan: event.target.value === 'Semua' ? null : event.target.value }, true)}><option>Semua</option><option>Tersedia</option><option>Belum tersedia</option></select></label><label>Urutkan<select value={sort} onChange={(event) => update({ sort: event.target.value }, true)}><option value="prediksi-desc">Prediksi tertinggi</option><option value="prediksi-asc">Prediksi terendah</option><option value="perubahan-desc">Kenaikan terbesar</option><option value="perubahan-asc">Penurunan terbesar</option><option value="nama">Nama A–Z</option></select></label><label className="search-field"><span>Cari wilayah</span><div><Search size={18} aria-hidden="true" /><input type="search" value={search} onChange={(event) => update({ q: event.target.value || null }, true)} placeholder="Contoh: Semarang" /></div></label><button className="button ghost" type="button" onClick={reset}>Reset filter</button></div>
-      {visible.length ? <><ScrollTable label="Tabel hasil prediksi" tall={size === 'all'}><table><thead><tr><th>Kabupaten/kota</th><th className="numeric">Harga terakhir (Rp/kg)</th><th className="numeric">Prediksi H+1 (Rp/kg)</th><th className="numeric">Perubahan</th><th>Prediksi terhadap HET</th><th className="numeric">Harga aktual {formatShortDate(modelInfo.targetDate)}</th><th>Aksi</th></tr></thead><tbody>{visible.map((region) => <tr key={region.code}><th scope="row">{regionLabel(region)}</th><td className="numeric">{formatRupiah(region.latestActual)}<small>{region.actualDate && formatShortDate(region.actualDate)}</small></td><td className="numeric">{region.prediction === null ? 'Tidak tersedia' : formatRupiah(region.prediction)}</td><td className="numeric">{region.prediction === null ? '–' : <>{formatSignedRupiah(region.nominalChange)}<small>{formatSignedPercent(region.percentChange)}</small></>}</td><td>{region.prediction === null ? <span className="availability-badge">Prediksi tidak tersedia</span> : <StatusBadge status={region.predictionHetStatus} />}</td><td className="numeric">{actualByCode.get(region.code) ? formatRupiah(actualByCode.get(region.code)!) : 'Tidak tercatat'}</td><td><Link className="table-action" aria-label={`Lihat prediksi ${regionLabel(region)}`} to={`/wilayah/${region.code}?tab=prediksi`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Detail<ArrowRight size={15} aria-hidden="true" /></Link></td></tr>)}</tbody></table></ScrollTable><PaginationControls count={filtered.length} page={safePage} size={size} onPage={(value) => update({ page: String(value) })} onSize={(value) => update({ size: value, page: '1' })} /></> : <div className="empty-state"><Search aria-hidden="true" /><h3>Tidak ada wilayah yang cocok dengan filter</h3><button className="button secondary" type="button" onClick={reset}>Reset filter</button></div>}
+    <section className="panel data-section"><header className="panel-header"><div><h2>Tabel hasil prediksi</h2><p>Pada {available.length} wilayah yang diprediksi, rata-rata selisih dengan harga aktual {formatShortDate(modelInfo.targetDate)} adalah Rp{formatDecimal(targetDateMetrics.mae)}/kg. <Link to="/evaluasi-model#target">Lihat evaluasinya</Link></p></div><PageSizeControl count={filtered.length} page={safePage} size={size} onSize={(value) => update({ size: value, page: '1' })} /></header>
+      <FilterPopover active={activeFilters} resultCount={filtered.length} onReset={reset}>
+        <FilterSelect label="Ketersediaan" value={availability} options={['Semua', 'Tersedia', 'Belum tersedia']} onChange={(value) => update({ ketersediaan: value === 'Semua' ? null : value }, true)} />
+        <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
+        <SearchField value={search} onChange={(value) => update({ q: value || null }, true)} />
+      </FilterPopover>
+      {visible.length ? <><ScrollTable label="Tabel hasil prediksi" tall={size === 'all'}><table><thead><tr><th>Kabupaten/kota</th><th className="numeric">Harga terakhir (Rp/kg)</th><th className="numeric">Prediksi H+1 (Rp/kg)</th><th className="numeric">Perubahan</th><th>Prediksi terhadap HET</th><th className="numeric">Harga aktual {formatShortDate(modelInfo.targetDate)}</th><th>Aksi</th></tr></thead><tbody>{visible.map((region) => <tr key={region.code}><th scope="row">{regionLabel(region)}</th><td className="numeric">{formatRupiah(region.latestActual)}<small>{region.actualDate && formatShortDate(region.actualDate)}</small></td><td className="numeric">{region.prediction === null ? 'Tidak tersedia' : formatRupiah(region.prediction)}</td><td className="numeric">{region.prediction === null ? '–' : <>{formatSignedRupiah(region.nominalChange)}<small>{formatSignedPercent(region.percentChange)}</small></>}</td><td>{region.prediction === null ? <span className="availability-badge">Prediksi tidak tersedia</span> : <StatusBadge status={region.predictionHetStatus} />}</td><td className="numeric">{actualByCode.get(region.code) ? formatRupiah(actualByCode.get(region.code)!) : 'Tidak tercatat'}</td><td><Link className="table-action" aria-label={`Lihat prediksi ${regionLabel(region)}`} to={`/wilayah/${region.code}?tab=prediksi`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Detail<ArrowRight size={15} aria-hidden="true" /></Link></td></tr>)}</tbody></table></ScrollTable><PaginationControls count={filtered.length} page={safePage} size={size} onPage={(value) => update({ page: String(value) })} /></> : <div className="empty-state"><Search aria-hidden="true" /><h3>Tidak ada wilayah yang cocok dengan filter</h3><button className="button secondary" type="button" onClick={reset}>Reset filter</button></div>}
     </section>
   </div>
 }

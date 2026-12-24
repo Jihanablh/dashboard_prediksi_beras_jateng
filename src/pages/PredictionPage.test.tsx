@@ -35,12 +35,17 @@ describe('halaman prediksi H+1', () => {
     expect(screen.getByText(/Menampilkan 21–35 dari 35/)).toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Tampilkan' }), 'all')
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(36)
+    await user.click(screen.getByRole('button', { name: /^Filter/ }))
     await user.type(screen.getByRole('searchbox'), 'Banjarnegara')
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
     expect(screen.getByText('Prediksi tidak tersedia')).toBeInTheDocument()
     await user.clear(screen.getByRole('searchbox'))
     await user.selectOptions(screen.getByLabelText('Ketersediaan'), 'Tersedia')
-    expect(screen.getByText(/25 dari 35 wilayah sesuai filter/)).toBeInTheDocument()
+    expect(screen.getByText('Menampilkan 1–25 dari 25 wilayah')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Filter' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hapus filter Prediksi tersedia' }))
+    expect(screen.getByText('Menampilkan 1–35 dari 35 wilayah')).toBeInTheDocument()
   })
 
   it('aksi baris hanya membuka prediksi wilayah dan tidak memiliki Bandingkan', () => {

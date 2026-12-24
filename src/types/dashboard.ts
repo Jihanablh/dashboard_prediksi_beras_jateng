@@ -2,7 +2,7 @@ export type RegionKind = 'Kabupaten' | 'Kota'
 export type PriceStatus = 'Di atas HET' | 'Sesuai HET' | 'Di bawah HET' | 'Data tidak tersedia'
 export type SortOption = 'selisih-terbesar' | 'harga-tertinggi' | 'harga-terendah' | 'nama-az' | 'nama-za' | 'umk-tertinggi' | 'umk-terendah'
 export type AnalysisTab = 'grafik' | 'tabel'
-export type PageSize = '10' | '20' | 'all'
+export type PageSize = '10' | '12' | '20' | '24' | 'all'
 export type DetailTab = 'ringkasan' | 'tren' | 'prediksi' | 'evaluasi' | 'sumber'
 
 export interface PricePoint { date: string; price: number }
