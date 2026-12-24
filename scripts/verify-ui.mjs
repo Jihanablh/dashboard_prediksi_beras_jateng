@@ -216,8 +216,8 @@ try {
   await page.getByRole('button', { name: /Hapus filter/ }).click()
   await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 35)
 
-  await page.goto(`${baseUrl}/prediksi?ketersediaan=Belum+tersedia&size=all`, { waitUntil: 'networkidle' })
-  assert(await page.locator('tbody tr').count() === 10, 'Jumlah prediksi belum tersedia bukan 10')
+  await page.goto(`${baseUrl}/prediksi?ketersediaan=Tidak+tersedia&size=all`, { waitUntil: 'networkidle' })
+  assert(await page.locator('tbody tr').count() === 10, 'Jumlah prediksi tidak tersedia bukan 10')
   assert(await page.getByText('Prediksi tidak tersedia').count() >= 10, 'Status prediksi kosong tidak ditampilkan')
 
   for (const feature of geometry.features) {

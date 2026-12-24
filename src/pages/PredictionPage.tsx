@@ -57,7 +57,7 @@ export function PredictionPage() {
   const update = (changes: Record<string, string | null>, resetPage = false) => setParams((current) => { const next = new URLSearchParams(current); Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); if (resetPage) next.set('page', '1'); return next }, { replace: true })
   const reset = () => update({ q: null, ketersediaan: null, sort: null }, true)
   const activeFilters: ActiveFilter[] = [
-    ...(availability !== 'Semua' ? [{ label: availability === 'Tersedia' ? 'Prediksi tersedia' : 'Belum tersedia', clear: () => update({ ketersediaan: null }, true) }] : []),
+    ...(availability !== 'Semua' ? [{ label: availability === 'Tersedia' ? 'Prediksi tersedia' : 'Tidak tersedia', clear: () => update({ ketersediaan: null }, true) }] : []),
     ...(sort !== sortOptions[0]!.value ? [{ label: sortOptions.find((item) => item.value === sort)?.label ?? sort, clear: () => update({ sort: null }, true) }] : []),
     ...(search.trim() ? [{ label: `“${search.trim()}”`, clear: () => update({ q: null }, true) }] : []),
   ]
@@ -71,7 +71,7 @@ export function PredictionPage() {
 
     <section className="panel data-section">
       <ListHeader title="Hasil prediksi" description={<>Rata-rata meleset Rp{formatDecimal(targetDateMetrics.mae)}/kg dari harga aktual (<Term name="MAE" />). <Link to="/evaluasi-model#target">Lihat evaluasinya</Link></>} active={activeFilters} count={filtered.length} page={safePage} size={size} onSize={(value) => update({ size: value, page: '1' })} filter={<FilterPopover active={activeFilters} resultCount={filtered.length} onReset={reset}>
-        <FilterSelect label="Ketersediaan" value={availability} options={['Semua', 'Tersedia', 'Belum tersedia']} onChange={(value) => update({ ketersediaan: value === 'Semua' ? null : value }, true)} />
+        <FilterSelect label="Ketersediaan" value={availability} options={['Semua', 'Tersedia', 'Tidak tersedia']} onChange={(value) => update({ ketersediaan: value === 'Semua' ? null : value }, true)} />
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField value={search} onChange={(value) => update({ q: value || null }, true)} />
       </FilterPopover>} />
