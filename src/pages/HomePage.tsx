@@ -31,7 +31,7 @@ export function HomePage() {
   const highest = getLeaders(views, (region) => region.selectedActual)
   const widest = getLeaders(views, (region) => region.difference === null ? null : Math.abs(region.difference))
   const widestAbove = widest.filter((region) => (region.difference ?? 0) > 0).length
-  const biggestChanges = [...predictions].sort((a, b) => Math.abs(b.nominalChange ?? 0) - Math.abs(a.nominalChange ?? 0)).slice(0, 6)
+  const biggestChanges = [...predictions].sort((a, b) => Math.abs(b.nominalChange ?? 0) - Math.abs(a.nominalChange ?? 0)).slice(0, 3)
   const [focus, setFocus] = useState<PriceStatus | null>(null)
   const mapRegions: MapRegion[] = views.map((region) => ({ code: region.code, kind: region.kind, name: region.name, status: region.status, dimmed: focus !== null && region.status !== focus, price: region.selectedActual, het: region.selectedHet, difference: region.difference, differencePercent: region.differencePercent, umk: region.selectedUmk }))
 
@@ -88,15 +88,15 @@ export function HomePage() {
       <Reveal className="home-dual">
         <article className="feature-card is-leaf">
           <h3>Prediksi tersedia untuk {predictions.length} dari 35 wilayah</h3>
-          <p>Enam perubahan terbesar dari harga terakhir:</p>
-          <ul className="change-list">{biggestChanges.map((region) => { const rise = region.nominalChange! > 0; return <li key={region.code}>{rise ? <TrendingUp className="is-up" size={18} aria-hidden="true" /> : <TrendingDown className="is-down" size={18} aria-hidden="true" />}<span>{regionLabel(region)}</span><strong>{formatRupiah(region.prediction)}</strong><small>{formatSignedRupiah(region.nominalChange)}</small></li> })}</ul>
+          <p>Tiga perubahan terbesar dari harga terakhir:</p>
+          <ul className="change-list">{biggestChanges.map((region) => { const rise = region.nominalChange! > 0; return <li key={region.code}>{rise ? <TrendingUp className="is-up" size={18} aria-hidden="true" /> : <TrendingDown className="is-down" size={18} aria-hidden="true" />}<span>{regionLabel(region)}</span><strong>{formatSignedRupiah(region.nominalChange)}<small>/kg</small></strong></li> })}</ul>
           <p className="feature-note">Sepuluh wilayah lain tidak diprediksi karena catatan harga tujuh hari terakhirnya tidak lengkap.</p>
           <Link className="text-link" to="/prediksi">Lihat semua prediksi<ArrowRight size={17} aria-hidden="true" /></Link>
         </article>
         <article className="feature-card is-grain">
           <h3>Rata-rata meleset Rp{formatDecimal(finalTest.lightgbm.mae)}/kg</h3>
-          <p>Diuji pada {formatNumber(finalTest.observations)} observasi. Batang lebih pendek berarti lebih baik.</p>
-          <div className="metric-pairs">{([['rmse', 'RMSE', 'Rp/kg'], ['mae', 'MAE', 'Rp/kg'], ['mape', 'MAPE', '%']] as const).map(([id, name, unit]) => <div key={id}><h4>{name}</h4><ModelBars metric={id} unit={unit} lightgbm={finalTest.lightgbm} naive={finalTest.naive} /></div>)}</div>
+          <p>Diuji pada {formatNumber(finalTest.observations)} observasi. LightGBM lebih baik pada RMSE, pembanding sederhana lebih baik pada MAE.</p>
+          <div className="metric-pairs">{([['rmse', 'RMSE', 'Rp/kg'], ['mae', 'MAE', 'Rp/kg']] as const).map(([id, name, unit]) => <div key={id}><h4>{name}</h4><ModelBars metric={id} unit={unit} lightgbm={finalTest.lightgbm} naive={finalTest.naive} /></div>)}</div>
           <Link className="text-link" to="/evaluasi-model">Lihat evaluasi model<ArrowRight size={17} aria-hidden="true" /></Link>
         </article>
       </Reveal>

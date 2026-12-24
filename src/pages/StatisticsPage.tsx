@@ -1,5 +1,5 @@
 import { CalendarRange, Database, TriangleAlert } from 'lucide-react'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartFrame } from '../components/ChartFrame'
 import { MetricCard } from '../components/MetricCard'
@@ -10,7 +10,7 @@ import { ShowAllButton } from '../components/ShowAllButton'
 import { dashboardMeta, datasetStatistics, workbookAudit } from '../data/dashboardData'
 import { getPriceAxis } from '../utils/chart'
 import { barMotion } from '../utils/motion'
-import { formatDate, formatDecimal, formatMonth, formatNumber, formatPercent, formatRupiah } from '../utils/format'
+import { formatDate, formatMonth, formatNumber, formatPercent, formatRupiah } from '../utils/format'
 
 const stats = datasetStatistics
 const monthlyAxis = getPriceAxis(stats.monthly.flatMap((item) => [item.mean, item.median]))
@@ -35,7 +35,7 @@ export function StatisticsPage() {
     <section className="chart-grid two"><article className="panel chart-panel"><header className="panel-header"><div><h2>Sebaran harga</h2><p>Harga paling sering berada di sekitar Rp10.000–Rp10.500 dan Rp13.000 per kg.</p></div></header><ChartFrame className="standard-chart" label="Histogram sebaran harga beras medium"><BarChart data={stats.histogram} barCategoryGap={2} margin={{ top: 10, right: 26, bottom: 22, left: 4 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="start" tick={{ fontSize: 12 }} interval={0} ticks={[10_000, 15_000, 20_000, 25_000]} tickFormatter={(value: number) => formatNumber(value)} label={{ value: 'Harga (Rp/kg)', position: 'insideBottom', offset: -12 }} /><YAxis width={56} tick={{ fontSize: 12 }} tickFormatter={(value: number) => formatNumber(value)} /><Tooltip cursor={{ fill: 'var(--primary-soft)', opacity: .5 }} labelFormatter={(value) => `${formatRupiah(Number(value))} sampai di bawah ${formatRupiah(Number(value) + 500)}`} formatter={(value) => [formatNumber(Number(value)), 'Jumlah harga tercatat']} /><Bar dataKey="count" fill="var(--actual)" radius={[3, 3, 0, 0]} {...barMotion()} /></BarChart></ChartFrame></article>
       <article className="panel chart-panel"><header className="panel-header"><div><h2>Tren harga bulanan</h2><p>Rata-rata dan median harga di seluruh wilayah setiap bulan. Puncaknya terjadi pada awal 2024.</p></div></header><ChartFrame className="standard-chart" label="Grafik tren rata-rata dan median harga bulanan"><AreaChart data={stats.monthly} margin={{ top: 10, right: 12, bottom: 4, left: 4 }}><ChartFade id="stat-fade" color="var(--actual)" /><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" tick={{ fontSize: 12 }} interval={0} ticks={stats.monthly.map((item) => item.month).filter((month) => month.endsWith('-01'))} tickFormatter={(value: string) => value.slice(0, 4)} /><YAxis width={74} tick={{ fontSize: 12 }} domain={monthlyAxis.domain} ticks={monthlyAxis.ticks} tickFormatter={(value: number) => formatRupiah(value)} /><Tooltip labelFormatter={(value) => formatMonth(String(value))} formatter={(value, name) => [`${formatRupiah(Number(value))}/kg`, name === 'mean' ? 'Rata-rata' : 'Median']} /><Area type="monotone" dataKey="mean" stroke="var(--actual)" strokeWidth={2.5} fill="url(#stat-fade)" dot={false} isAnimationActive={false} /><Area type="monotone" dataKey="median" stroke="var(--gold)" strokeDasharray="6 4" strokeWidth={2} fill="none" dot={false} isAnimationActive={false} /></AreaChart></ChartFrame><div className="chart-legend"><span><i className="actual" />Rata-rata</span><span><i className="median" />Median</span></div></article></section>
 
-    <section className="panel chart-panel"><header className="panel-header"><div><h2>Pola harga setiap bulan</h2><p>Rata-rata harga seluruh wilayah dalam ribu rupiah per kg. Makin gelap berarti makin mahal.</p></div></header><MonthHeatmap /></section>
+    <section className="panel chart-panel"><header className="panel-header"><div><h2>Pola harga setiap bulan</h2><p>Rata-rata harga seluruh wilayah, makin pekat berarti makin mahal. Arahkan kursor atau sentuh satu bulan untuk melihat harganya.</p></div></header><MonthHeatmap /></section>
 
     <section className="panel data-section"><header className="panel-header"><div><h2>Perbandingan 35 wilayah</h2><p>{view === 'harga' ? 'Garis menunjukkan harga terendah sampai tertinggi, kotak menunjukkan separuh harga di tengah, dan titik menunjukkan median.' : `Dari ${formatNumber(stats.calendarDateCount)} hari dalam periode penelitian, kelengkapan berkisar antara ${formatPercent(lowest.completenessPercent)} di ${lowest.label} dan ${formatPercent(highest.completenessPercent)} di ${highest.label}.`}</p></div><div className="segmented" role="group" aria-label="Pilih perbandingan"><button type="button" aria-pressed={view === 'harga'} onClick={() => setView('harga')}>Sebaran harga</button><button type="button" aria-pressed={view === 'kelengkapan'} onClick={() => setView('kelengkapan')}>Kelengkapan data</button></div></header>
       {view === 'harga'
@@ -70,11 +70,24 @@ const heatMin = Math.min(...monthlyMean.values())
 const heatMax = Math.max(...monthlyMean.values())
 const heat = (value: number) => `color-mix(in srgb, var(--actual) ${Math.round(6 + (value - heatMin) / (heatMax - heatMin) * 70)}%, var(--surface))`
 
+/** Peta warna bulanan. Angkanya muncul saat satu bulan diarahkan, disentuh, atau dipilih dengan tombol panah. */
 function MonthHeatmap() {
-  return <><p className="scroll-hint" aria-hidden="true">Geser tabel ke samping untuk melihat bulan lain →</p><div className="heat-wrap" role="region" aria-label="Rata-rata harga menurut bulan dan tahun" tabIndex={0}><table className="heatmap"><thead><tr><th scope="col"><span className="sr-only">Tahun</span></th>{monthNames.map((name) => <th scope="col" key={name}>{name}</th>)}</tr></thead><tbody>{heatYears.map((year) => <tr key={year}><th scope="row">{year}</th>{monthNames.map((name, index) => {
-    const value = monthlyMean.get(`${year}-${String(index + 1).padStart(2, '0')}`)
-    return value === undefined ? <td key={name} className="is-empty">–</td> : <td key={name} style={{ background: heat(value) }} title={`${name} ${year}: ${formatRupiah(value)}/kg`}>{formatDecimal(value / 1000, 1)}</td>
-  })}</tr>)}</tbody></table></div>
+  const [active, setActive] = useState(stats.monthly.at(-1)!.month)
+  const move = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -12, ArrowDown: 12 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    const next = stats.monthly[stats.monthly.findIndex((item) => item.month === active) + step]?.month
+    if (!next) return
+    setActive(next)
+    document.getElementById(`heat-${next}`)?.focus()
+  }
+  return <><p className="heat-readout" role="status"><span>{formatMonth(active)}</span><strong>{formatRupiah(monthlyMean.get(active)!)}<small>/kg</small></strong></p>
+  <table className="heatmap" aria-label="Rata-rata harga menurut bulan dan tahun"><thead><tr><th scope="col"><span className="sr-only">Tahun</span></th>{monthNames.map((name) => <th scope="col" key={name}>{name}</th>)}</tr></thead><tbody>{heatYears.map((year) => <tr key={year}><th scope="row">{year}</th>{monthNames.map((name, index) => {
+    const month = `${year}-${String(index + 1).padStart(2, '0')}`
+    const value = monthlyMean.get(month)
+    return <td key={name}>{value === undefined ? <span className="sr-only">Tidak ada data</span> : <button type="button" id={`heat-${month}`} aria-label={`${formatMonth(month)}, ${formatRupiah(value)} per kg`} className={month === active ? 'is-active' : ''} tabIndex={month === active ? 0 : -1} style={{ background: heat(value) }} onMouseEnter={() => setActive(month)} onFocus={() => setActive(month)} onClick={() => setActive(month)} onKeyDown={move} />}</td>
+  })}</tr>)}</tbody></table>
   <div className="heat-legend"><span>{formatRupiah(heatMin)}</span><i aria-hidden="true" style={{ background: `linear-gradient(90deg, ${heat(heatMin)}, ${heat(heatMax)})` }} /><span>{formatRupiah(heatMax)}</span></div></>
 }
 

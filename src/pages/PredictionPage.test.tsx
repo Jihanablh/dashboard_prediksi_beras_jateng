@@ -38,7 +38,7 @@ describe('halaman prediksi H+1', () => {
     await user.click(screen.getByRole('button', { name: /^Filter/ }))
     await user.type(screen.getByRole('searchbox'), 'Banjarnegara')
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
-    expect(screen.getByText('Prediksi tidak tersedia')).toBeInTheDocument()
+    expect(screen.getAllByText('Prediksi tidak tersedia').length).toBeGreaterThan(0)
     await user.clear(screen.getByRole('searchbox'))
     await user.selectOptions(screen.getByLabelText('Ketersediaan'), 'Tersedia')
     expect(screen.getByText('Menampilkan 1–25 dari 25 wilayah')).toBeInTheDocument()
@@ -46,6 +46,16 @@ describe('halaman prediksi H+1', () => {
     expect(screen.queryByRole('dialog', { name: 'Filter' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Hapus filter Prediksi tersedia' }))
     expect(screen.getByText('Menampilkan 1–35 dari 35 wilayah')).toBeInTheDocument()
+  })
+
+  it('membuka rincian baris tanpa menyaring tabel', async () => {
+    const user = userEvent.setup()
+    setup()
+    const toggle = within(screen.getByRole('table')).getAllByRole('button')[0]!
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Harga terakhir')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(12)
   })
 
   it('aksi baris hanya membuka prediksi wilayah dan tidak memiliki Bandingkan', () => {

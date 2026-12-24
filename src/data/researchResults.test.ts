@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { regions } from './dashboardData'
 import { regionMonthly } from './generated/regionMonthly'
-import { finalTest, folds, regionEvaluations, scenarios, targetDateMetrics, targetDateResults, tuning } from './researchResults'
+import { finalTest, folds, monthlyEvaluations, regionEvaluations, scenarios, targetDateMetrics, targetDateResults, tuning } from './researchResults'
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 const codes = regions.map((region) => region.code).sort()
@@ -20,6 +20,19 @@ describe('hasil penelitian pada BAB IV', () => {
     }
     const wins = (metric: 'rmse' | 'mae' | 'mape') => regionEvaluations.filter((item) => item.lightgbm[metric] < item.naive[metric]).length
     expect([wins('rmse'), wins('mae'), wins('mape')]).toEqual([21, 3, 3])
+  })
+
+  it('kinerja per bulan pada notebook 11.4.1 konsisten dengan agregat Tabel 4.9', () => {
+    const total = sum(monthlyEvaluations.map((item) => item.observations))
+    expect(total).toBe(finalTest.observations)
+    expect(sum(monthlyEvaluations.map((item) => item.days))).toBe(473)
+    for (const method of ['lightgbm', 'naive'] as const) {
+      expect(Math.sqrt(sum(monthlyEvaluations.map((item) => item.observations * item[method].rmse ** 2)) / total)).toBeCloseTo(finalTest[method].rmse, 3)
+      expect(sum(monthlyEvaluations.map((item) => item.observations * item[method].mae)) / total).toBeCloseTo(finalTest[method].mae, 3)
+      expect(sum(monthlyEvaluations.map((item) => item.observations * item[method].mape)) / total).toBeCloseTo(finalTest[method].mape, 3)
+    }
+    const wins = (metric: 'rmse' | 'mae' | 'mape') => monthlyEvaluations.filter((item) => item.lightgbm[metric] < item.naive[metric]).length
+    expect([wins('rmse'), wins('mae'), wins('mape')]).toEqual([15, 0, 0])
   })
 
   it('prediksi 12 Oktober 2026 pada Tabel 4.11 menghasilkan metrik Tabel 4.12', () => {

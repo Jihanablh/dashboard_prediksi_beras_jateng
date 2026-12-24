@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowLeft, BarChart3, Database, ExternalLink, Info, MapPin, Sparkles, Store, TrendingUp, WalletCards } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { PeriodSelect } from '../components/FilterFields'
 import { MetricCard } from '../components/MetricCard'
 import { ModelBars } from '../components/ModelBars'
 import { PredictionNote } from '../components/PredictionNote'
@@ -28,8 +29,10 @@ export function PredictionDetailPage() {
   const { code } = useParams()
   const [params, setParams] = useSearchParams()
   const region = regions.find((item) => item.code === code)
-  const period = periods.includes(params.get('period') ?? '') ? params.get('period')! : periods[0]!
   const tab = (tabs.some((item) => item.id === params.get('tab')) ? params.get('tab') : 'ringkasan') as DetailTab
+  // Periode hanya berlaku pada ringkasan dan tren. Tab lain selalu memakai data terbaru.
+  const usesPeriod = tab === 'ringkasan' || tab === 'tren'
+  const period = usesPeriod && periods.includes(params.get('period') ?? '') ? params.get('period')! : periods[0]!
   const [allYears, setAllYears] = useState(true)
   const views = useMemo(() => regions.map((item) => toRegionView(item, period)), [period])
   const selected = views.find((item) => item.code === code)
@@ -78,8 +81,8 @@ export function PredictionDetailPage() {
     : 'Ada harga yang tidak tercatat pada 5–10 Oktober 2026.'
 
   return <div className="container page-stack detail-page">
-    <nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Beranda</Link><span aria-hidden="true">/</span><Link to="/wilayah">Direktori Wilayah</Link><span aria-hidden="true">/</span><span aria-current="page">{regionLabel(region)}</span></nav>
-    <header className="detail-hero"><div><span className="eyebrow">Profil wilayah · kode BPS {region.code}</span><h1>{regionLabel(region)}</h1><p>{selected.selectedActualDate ? `Harga terakhir periode ${period} tercatat pada ${formatDate(selected.selectedActualDate)}.` : `Harga periode ${period} tidak tersedia.`}</p><StatusBadge status={selected.status} /></div><label className="compact-field">Periode<select value={period} onChange={(event) => updateParam('period', event.target.value)}>{periods.map((item) => <option key={item}>{item}</option>)}</select></label></header>
+    <div className="detail-top"><button type="button" className="text-link back-button" onClick={goBack}><ArrowLeft size={18} aria-hidden="true" />{backLabels[returnContext.returnTo?.split('?')[0] ?? ''] ?? 'Kembali ke daftar wilayah'}</button><nav className="breadcrumb" aria-label="Breadcrumb"><Link to="/">Beranda</Link><span aria-hidden="true">/</span><Link to="/wilayah">Direktori Wilayah</Link><span aria-hidden="true">/</span><span aria-current="page">{regionLabel(region)}</span></nav></div>
+    <header className="detail-hero"><div><span className="eyebrow">Profil wilayah · kode BPS {region.code}</span><h1>{regionLabel(region)}</h1><p>{selected.selectedActualDate ? `Harga terakhir periode ${period} tercatat pada ${formatDate(selected.selectedActualDate)}.` : `Harga periode ${period} tidak tersedia.`}</p><StatusBadge status={selected.status} /></div>{usesPeriod && <PeriodSelect value={period} options={periods} onChange={(value) => updateParam('period', value)} />}</header>
     <div className="detail-tabs" role="tablist" aria-label="Bagian profil wilayah">{tabs.map((item, index) => <button key={item.id} id={`detail-tab-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} aria-controls={`detail-panel-${item.id}`} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)} onKeyDown={(event) => onTabKey(event, index)}>{item.label}</button>)}</div>
 
     <section id={`detail-panel-${tab}`} role="tabpanel" aria-labelledby={`detail-tab-${tab}`}>
@@ -104,6 +107,5 @@ export function PredictionDetailPage() {
 
       {tab === 'sumber' && <div className="detail-tab-content source-detail"><section className="panel"><Store aria-hidden="true" /><h2>Pasar pantauan</h2>{region.markets.length ? <ul>{region.markets.map((market) => <li key={market}>{market}</li>)}</ul> : <p>Nama pasar tidak tercatat pada sumber data.</p>}</section><section className="panel"><Database aria-hidden="true" /><h2>Sumber dan kelengkapan</h2><dl><div><dt>Harga beras</dt><dd>{dashboardMeta.priceSourceName}</dd></div><div><dt>UMK</dt><dd>{dashboardMeta.umkSourceName}</dd></div><div><dt>Data harga</dt><dd>{formatDate(region.firstDate)}–{formatDate(region.actualDate!)}</dd></div><div><dt>Hari tercatat</dt><dd>{formatNumber(completeness.count)} dari {formatNumber(datasetStatistics.calendarDateCount)} hari ({formatPercent(completeness.completenessPercent)})</dd></div></dl><a href={dashboardMeta.priceSourceUrl} target="_blank" rel="noopener noreferrer">Buka situs sumber harga<ExternalLink size={17} aria-hidden="true" /></a></section></div>}
     </section>
-    <button type="button" className="button secondary back-button" onClick={goBack}><ArrowLeft size={18} aria-hidden="true" />{backLabels[returnContext.returnTo?.split('?')[0] ?? ''] ?? 'Kembali ke daftar wilayah'}</button>
   </div>
 }

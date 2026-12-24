@@ -60,15 +60,17 @@ export function MapPage() {
     <PageIntro eyebrow="Eksplorasi data" title="Peta Wilayah" description="Pilih wilayah di peta atau dari daftar untuk melihat harganya, lalu putar tahunnya untuk melihat perubahan status terhadap HET."><span className="period-chip">Data sampai {formatDate(dashboardMeta.latestDataDate)}</span></PageIntro>
     <section className="map-stage" aria-label="Peta interaktif">
       <div className="map-canvas">
-        <div className="map-status" role="group" aria-label="Saring menurut status HET">
-          {statuses.map(([name, tone]) => <button type="button" key={name} aria-pressed={status === name} className={status !== 'Semua' && status !== name ? 'is-off' : ''} onClick={() => setParam('status', status === name ? null : name)}><i className={tone} aria-hidden="true" /><span>{name}</span><strong>{counts[name]}</strong></button>)}
-          {status !== 'Semua' && <button type="button" className="map-clear" onClick={reset}><X size={15} aria-hidden="true" />Reset filter</button>}
+        <div className="map-toolbar">
+          <div className="map-timeline" role="group" aria-label="Periode">
+            <button type="button" className="play-button" onClick={togglePlay} aria-label={playing ? 'Jeda putaran tahun' : 'Putar perubahan tiap tahun'}>{playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}</button>
+            <div>{timeline.map((item) => <button type="button" key={item} aria-pressed={item === period} onClick={() => { setPlaying(false); setParam('period', item) }}>{item}</button>)}</div>
+          </div>
+          <div className="map-status" role="group" aria-label="Saring menurut status HET">
+            {statuses.map(([name, tone]) => <button type="button" key={name} aria-pressed={status === name} className={status !== 'Semua' && status !== name ? 'is-off' : ''} onClick={() => setParam('status', status === name ? null : name)}><i className={tone} aria-hidden="true" /><span>{name}</span><strong>{counts[name]}</strong></button>)}
+            {status !== 'Semua' && <button type="button" className="map-clear" onClick={reset}><X size={15} aria-hidden="true" />Reset filter</button>}
+          </div>
         </div>
         <RegionMap regions={mapRegions} selectedCode={selectedCode} onSelect={select} zoomable legend={false} title="Peta eksplorasi harga beras Jawa Tengah" />
-        <div className="map-timeline" role="group" aria-label="Periode">
-          <button type="button" className="play-button" onClick={togglePlay} aria-label={playing ? 'Jeda putaran tahun' : 'Putar perubahan tiap tahun'}>{playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}</button>
-          <div>{timeline.map((item) => <button type="button" key={item} aria-pressed={item === period} onClick={() => { setPlaying(false); setParam('period', item) }}>{item}</button>)}</div>
-        </div>
       </div>
 
       <aside className="map-side" aria-label="Rincian wilayah">{selected ? <div className="summary-body" key={selected.code}>

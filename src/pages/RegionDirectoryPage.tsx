@@ -1,10 +1,11 @@
 import { ArrowRight, Building2, MapPin, Search } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { FilterSelect, SearchField } from '../components/FilterFields'
+import { FilterSelect, PeriodSelect, SearchField } from '../components/FilterFields'
 import { FilterPopover, type ActiveFilter } from '../components/FilterPopover'
+import { ListHeader } from '../components/ListHeader'
 import { PageIntro } from '../components/PageIntro'
-import { PageSizeControl, PaginationControls } from '../components/PaginationControls'
+import { PaginationControls } from '../components/PaginationControls'
 import { StatusBadge } from '../components/StatusBadge'
 import { dashboardMeta, periods, regions } from '../data/dashboardData'
 import type { PageSize, PriceStatus, RegionKind } from '../types/dashboard'
@@ -36,9 +37,8 @@ export function RegionDirectoryPage() {
   const safePage = Math.min(page, getPageCount(filtered.length, size))
   const visible = paginateItems(filtered, size, safePage)
   const update = (changes: Record<string, string | null>, resetPage = false) => setParams((current) => { const next = new URLSearchParams(current); Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); if (resetPage) next.set('page', '1'); return next }, { replace: true })
-  const reset = () => setParams({})
+  const reset = () => update({ q: null, jenis: null, status: null, sort: null }, true)
   const active: ActiveFilter[] = [
-    ...(period !== periods[0] ? [{ label: `Periode ${period}`, clear: () => update({ period: null }, true) }] : []),
     ...(kind !== 'Semua' ? [{ label: kind, clear: () => update({ jenis: null }, true) }] : []),
     ...(status !== 'Semua' ? [{ label: status, clear: () => update({ status: null }, true) }] : []),
     ...(sort !== 'nama' ? [{ label: sortOptions.find((item) => item.value === sort)?.label ?? sort, clear: () => update({ sort: null }, true) }] : []),
@@ -48,18 +48,16 @@ export function RegionDirectoryPage() {
   useEffect(() => { document.title = `Direktori Wilayah | ${dashboardMeta.title}` }, [])
 
   return <div className="container page-stack directory-page">
-    <PageIntro eyebrow="Eksplorasi data" title="Direktori Wilayah" description="Cari kabupaten/kota, lalu buka profilnya untuk melihat tren harga, prediksi, dan evaluasi model."><span className="period-chip">Data sampai {formatDate(dashboardMeta.latestDataDate)}</span></PageIntro>
-    <div className="list-toolbar">
-      <FilterPopover active={active} resultCount={filtered.length} onReset={reset}>
-        <FilterSelect label="Periode" value={period} options={periods} onChange={(value) => update({ period: value }, true)} />
+    <PageIntro eyebrow="Eksplorasi data" title="Direktori Wilayah" description="Cari kabupaten/kota, lalu buka profilnya untuk melihat tren harga, prediksi, dan evaluasi model."><PeriodSelect value={period} options={periods} onChange={(value) => update({ period: value === periods[0] ? null : value }, true)} /></PageIntro>
+    <section className="directory-list">
+      <ListHeader title="Daftar kabupaten/kota" active={active} count={filtered.length} page={safePage} size={size} sizes={sizes} onSize={(value) => update({ size: value, page: '1' })} filter={<FilterPopover active={active} resultCount={filtered.length} onReset={reset}>
         <FilterSelect label="Jenis wilayah" value={kind} options={['Semua', 'Kabupaten', 'Kota']} onChange={(value) => update({ jenis: value === 'Semua' ? null : value }, true)} />
         <FilterSelect label="Status HET" value={status} options={['Semua', 'Di atas HET', 'Sesuai HET', 'Di bawah HET']} onChange={(value) => update({ status: value === 'Semua' ? null : value }, true)} />
         <FilterSelect label="Urutkan" value={sort} options={sortOptions} onChange={(value) => update({ sort: value }, true)} />
         <SearchField label="Cari kabupaten/kota" value={search} onChange={(value) => update({ q: value || null }, true)} />
-      </FilterPopover>
-      <PageSizeControl count={filtered.length} page={safePage} size={size} options={sizes} onSize={(value) => update({ size: value, page: '1' })} />
-    </div>
-    {visible.length ? <section className="region-card-grid" aria-label="Daftar wilayah">{visible.map((region) => <article className="region-card" key={region.code}><header><span className="region-icon" aria-hidden="true">{region.kind === 'Kota' ? <Building2 /> : <MapPin />}</span><h2>{region.kind} {region.name}</h2></header><div className="region-price"><p><span>Harga {region.selectedActualDate && formatDate(region.selectedActualDate)}</span><strong>{formatRupiah(region.selectedActual)}<small>/kg</small></strong></p><StatusBadge status={region.status} /></div><dl><div><dt>UMK {region.selectedUmkYear ?? period}</dt><dd>{formatRupiah(region.selectedUmk)}/bulan</dd></div><div><dt>Prediksi H+1</dt><dd>{region.prediction === null ? 'Tidak tersedia' : `${formatRupiah(region.prediction)}/kg`}</dd></div></dl><Link className="text-link" aria-label={`Lihat detail ${region.kind} ${region.name}`} to={`/wilayah/${region.code}?period=${period}`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Lihat detail<ArrowRight size={17} aria-hidden="true" /></Link></article>)}</section> : <section className="empty-state panel"><Search /><h2>Tidak ada kabupaten/kota yang cocok dengan filter</h2><button type="button" className="button secondary" onClick={reset}>Reset filter</button></section>}
-    <PaginationControls count={filtered.length} page={safePage} size={size} onPage={(value) => update({ page: String(value) })} />
+      </FilterPopover>} />
+      {visible.length ? <div className="region-card-grid">{visible.map((region) => <article className="region-card" key={region.code}><header><span className="region-icon" aria-hidden="true">{region.kind === 'Kota' ? <Building2 /> : <MapPin />}</span><h3>{region.kind} {region.name}</h3></header><div className="region-price"><p><span>Harga {region.selectedActualDate && formatDate(region.selectedActualDate)}</span><strong>{formatRupiah(region.selectedActual)}<small>/kg</small></strong></p><StatusBadge status={region.status} /></div>{sort === 'umk' && <p className="region-extra">UMK {region.selectedUmkYear ?? period}<strong>{formatRupiah(region.selectedUmk)}/bulan</strong></p>}<Link className="text-link" aria-label={`Lihat detail ${region.kind} ${region.name}`} to={`/wilayah/${region.code}?period=${period}`} state={{ returnTo: `${location.pathname}${location.search}`, scrollY: window.scrollY }}>Lihat detail<ArrowRight size={17} aria-hidden="true" /></Link></article>)}</div> : <div className="empty-state panel"><Search /><h3>Tidak ada kabupaten/kota yang cocok dengan filter</h3><button type="button" className="button secondary" onClick={reset}>Reset filter</button></div>}
+      <PaginationControls count={filtered.length} page={safePage} size={size} onPage={(value) => update({ page: String(value) })} />
+    </section>
   </div>
 }

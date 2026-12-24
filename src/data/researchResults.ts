@@ -60,6 +60,27 @@ export const regionEvaluations: readonly RegionEvaluation[] = [
   { code: '3373', observations: 360, lightgbm: { rmse: 308.5635, mae: 214.927, mape: 1.6203 }, naive: { rmse: 348.7012, mae: 219.7685, mape: 1.66 } },
 ]
 
+/** Kinerja per bulan pada pengujian akhir, dari notebook bagian 11.4.1. Oktober 2026 hanya memuat tanggal 1–11. */
+export const monthlyEvaluations: readonly ({ month: string; days: number; regions: number; observations: number; lightgbm: MetricSet; naive: MetricSet })[] = [
+  { month: '2025-06', days: 30, regions: 34, observations: 822, lightgbm: { rmse: 179.6192, mae: 98.2845, mape: 0.7352 }, naive: { rmse: 203.676, mae: 89.8566, mape: 0.6756 } },
+  { month: '2025-07', days: 31, regions: 34, observations: 932, lightgbm: { rmse: 146.0118, mae: 79.7685, mape: 0.5828 }, naive: { rmse: 147.5626, mae: 54.7716, mape: 0.4016 } },
+  { month: '2025-08', days: 31, regions: 35, observations: 891, lightgbm: { rmse: 164.7509, mae: 95.3262, mape: 0.7088 }, naive: { rmse: 155.5927, mae: 64.7362, mape: 0.4835 } },
+  { month: '2025-09', days: 30, regions: 35, observations: 838, lightgbm: { rmse: 134.6549, mae: 70.0136, mape: 0.5328 }, naive: { rmse: 144.9807, mae: 58.6086, mape: 0.4472 } },
+  { month: '2025-10', days: 31, regions: 34, observations: 797, lightgbm: { rmse: 118.5682, mae: 69.5644, mape: 0.5275 }, naive: { rmse: 125.6666, mae: 56.3821, mape: 0.4288 } },
+  { month: '2025-11', days: 30, regions: 35, observations: 825, lightgbm: { rmse: 101.9233, mae: 57.1796, mape: 0.4424 }, naive: { rmse: 106.8929, mae: 41.6263, mape: 0.3214 } },
+  { month: '2025-12', days: 31, regions: 34, observations: 888, lightgbm: { rmse: 80.4094, mae: 46.7943, mape: 0.3618 }, naive: { rmse: 87.2731, mae: 36.0575, mape: 0.2787 } },
+  { month: '2026-01', days: 23, regions: 33, observations: 599, lightgbm: { rmse: 205.1705, mae: 113.256, mape: 0.8698 }, naive: { rmse: 209.3921, mae: 92.1278, mape: 0.7087 } },
+  { month: '2026-02', days: 28, regions: 34, observations: 766, lightgbm: { rmse: 113.0158, mae: 60.4499, mape: 0.4644 }, naive: { rmse: 121.4731, mae: 45.255, mape: 0.3474 } },
+  { month: '2026-03', days: 22, regions: 30, observations: 472, lightgbm: { rmse: 118.1467, mae: 67.6534, mape: 0.5202 }, naive: { rmse: 126.3569, mae: 54.4822, mape: 0.4196 } },
+  { month: '2026-04', days: 30, regions: 32, observations: 653, lightgbm: { rmse: 111.6349, mae: 64.7905, mape: 0.4985 }, naive: { rmse: 116.0306, mae: 54.0349, mape: 0.4176 } },
+  { month: '2026-05', days: 26, regions: 31, observations: 660, lightgbm: { rmse: 117.8874, mae: 65.7887, mape: 0.5004 }, naive: { rmse: 116.2052, mae: 45.2421, mape: 0.3465 } },
+  { month: '2026-06', days: 27, regions: 30, observations: 604, lightgbm: { rmse: 105.3091, mae: 65.4345, mape: 0.4955 }, naive: { rmse: 116.1653, mae: 53.5206, mape: 0.4081 } },
+  { month: '2026-07', days: 31, regions: 30, observations: 695, lightgbm: { rmse: 117.3736, mae: 65.7285, mape: 0.4973 }, naive: { rmse: 118.9132, mae: 48.1103, mape: 0.3673 } },
+  { month: '2026-08', days: 31, regions: 32, observations: 712, lightgbm: { rmse: 149.1049, mae: 80.9714, mape: 0.6103 }, naive: { rmse: 162.5049, mae: 62.2997, mape: 0.4745 } },
+  { month: '2026-09', days: 30, regions: 32, observations: 709, lightgbm: { rmse: 169.3516, mae: 95.8365, mape: 0.7122 }, naive: { rmse: 179.7933, mae: 74.195, mape: 0.5551 } },
+  { month: '2026-10', days: 11, regions: 31, observations: 250, lightgbm: { rmse: 191.082, mae: 95.6138, mape: 0.7159 }, naive: { rmse: 223.3378, mae: 85.9462, mape: 0.6483 } },
+]
+
 /** Tabel 4.11: prediksi 12 Oktober 2026 dan harga aktual yang baru dibuka setelah prediksi dicatat */
 export const targetDateResults: readonly TargetDateResult[] = [
   { code: '3304', prediction: null, actual: 13000 },

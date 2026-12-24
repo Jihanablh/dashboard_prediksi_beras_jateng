@@ -2,11 +2,12 @@ import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 
 const baseUrl = process.argv[2] ?? process.env.UI_BASE_URL ?? 'http://127.0.0.1:4173'
-const widths = [390, 768, 1280, 1440]
+const widths = [320, 360, 390, 768, 1280, 1440]
 const schemes = ['light', 'dark']
 const routes = [
   '/', '/eksplorasi/harga-het', '/eksplorasi/peta', '/eksplorasi/statistika',
-  '/wilayah', '/prediksi', '/evaluasi-model', '/metodologi', '/tentang',
+  '/wilayah', '/wilayah/3301', '/wilayah/3301?tab=tren', '/wilayah/3301?tab=prediksi', '/wilayah/3301?tab=evaluasi', '/wilayah/3301?tab=sumber',
+  '/prediksi', '/evaluasi-model', '/metodologi', '/tentang',
 ]
 const errors = []
 const assert = (condition, message) => { if (!condition) errors.push(message) }
@@ -58,10 +59,12 @@ try {
             h1: document.querySelectorAll('h1').length,
             oldNote: document.body.innerText.includes(forbidden),
             rawSvg,
+            brokenNumbers: [...document.querySelectorAll('.metric-card strong')].filter((item) => item.offsetHeight > parseFloat(getComputedStyle(item).lineHeight) * 2.5).length,
           }
         }, oldNote)
         assert(audit.page <= audit.viewport + 1, `${width}px ${colorScheme} ${route}: overflow body ${audit.page - audit.viewport}px`)
         assert(audit.h1 === 1, `${width}px ${colorScheme} ${route}: jumlah H1 ${audit.h1}`)
+        assert(audit.brokenNumbers === 0, `${width}px ${colorScheme} ${route}: ${audit.brokenNumbers} angka kartu terpotong`)
         assert(!audit.oldNote, `${width}px ${colorScheme} ${route}: catatan lama masih tampil`)
         assert(!audit.rawSvg, `${width}px ${colorScheme} ${route}: teks mentah svg tampil`)
       }
@@ -134,14 +137,23 @@ try {
 
   await page.goto(`${baseUrl}/prediksi?size=20`, { waitUntil: 'networkidle' })
   await page.getByRole('link', { name: /Lihat prediksi/ }).nth(3).click()
-  await page.getByRole('combobox', { name: 'Periode' }).selectOption('2022')
+  assert(await page.getByRole('combobox', { name: 'Periode' }).count() === 0, 'Pilihan Periode tampil di tab yang tidak memakainya')
   await page.getByRole('tab', { name: 'Tren harga' }).click()
+  await page.getByRole('combobox', { name: 'Periode' }).selectOption('2022')
   await page.locator('.history-chart .recharts-area-curve').first().waitFor()
   await page.getByRole('button', { name: 'Kembali ke tabel prediksi' }).click()
   await page.waitForFunction(() => location.pathname === '/prediksi' && location.search === '?size=20')
 
   await page.goto(`${baseUrl}/evaluasi-model#target`, { waitUntil: 'networkidle' })
   assert(await page.locator('#target').evaluate((element) => Math.abs(element.getBoundingClientRect().top) < 200), 'Tautan evaluasi 12 Oktober tidak menuju bagiannya')
+
+  await page.goto(`${baseUrl}/evaluasi-model`, { waitUntil: 'networkidle' })
+  await page.getByRole('link', { name: 'Lihat perbandingan skenario' }).click()
+  await page.waitForFunction(() => location.pathname === '/metodologi' && Math.abs(document.querySelector('#skenario')?.getBoundingClientRect().top ?? 999) < 200)
+  await page.goto(`${baseUrl}/eksplorasi/statistika`, { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: /^Jan 2021/ }).click()
+  await page.keyboard.press('ArrowDown')
+  assert((await page.locator('.heat-readout').innerText()).includes('Jan 2022'), 'Peta warna bulanan tidak mengikuti tombol panah')
 
   const priceResponse = await fetch(`${baseUrl}/data/prices/semarang.json`)
   assert(!priceResponse.headers.get('content-type')?.includes('json'), 'Harga harian masih dapat diunduh')
@@ -160,7 +172,9 @@ try {
   assert(await page.getByRole('link', { name: /Lihat detail/ }).count() === 35, 'Aksi tabel HET bukan 35 Detail')
   assert(await page.getByText(/Bandingkan/i).count() === 0, 'Aksi Bandingkan masih ada')
   await page.getByRole('button', { name: /^Filter/ }).click()
-  assert(await page.getByRole('combobox', { name: 'Periode' }).evaluate((element) => element === document.activeElement), 'Fokus tidak pindah ke popup filter')
+  assert(await page.getByRole('combobox', { name: 'Status HET' }).evaluate((element) => element === document.activeElement), 'Fokus tidak pindah ke popup filter')
+  for (let press = 0; press < 8; press += 1) await page.keyboard.press('Tab')
+  assert(await page.evaluate(() => Boolean(document.activeElement?.closest('.filter-popover'))), 'Fokus keluar dari popup filter')
   const search = page.getByRole('searchbox')
   await search.fill('Semarang')
   await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 2)
@@ -215,5 +229,5 @@ if (errors.length) {
   console.error(errors.join('\n'))
   process.exitCode = 1
 } else {
-  console.log('Lulus 72 kombinasi route/viewport/tema, 35 route wilayah, peta, tooltip, tabel, prediksi, MIME, console, dan overflow.')
+  console.log(`Lulus ${widths.length * schemes.length * routes.length} kombinasi route/viewport/tema, 35 route wilayah, peta, tooltip, tabel, prediksi, MIME, console, dan overflow.`)
 }

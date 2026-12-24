@@ -45,6 +45,8 @@ describe('halaman detail wilayah', () => {
     expect(screen.getByText('Harga terakhir periode 2022', { exact: false })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Evaluasi model' }))
     expect(screen.getByText(/308,56/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Periode' })).not.toBeInTheDocument()
+    expect(screen.getByText('Harga terakhir periode 2026', { exact: false })).toBeInTheDocument()
   })
 
   it('kode tidak valid menampilkan 404 dan tautan kembali yang benar', () => {
